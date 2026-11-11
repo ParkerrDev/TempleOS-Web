@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/id-Software/DOOM",
   "revision": "a77dfb96cb91780ca334d0d4cfd86957558007e0",
-  "purpose": "Reference collision, motion, combat, weapon/player state, visibility, sector controllers, teleports, switches, lighting, player sector effects line activation and shared thinker scheduling, re-expressed in native HolyC. These C files are not compiled or linked into TOOM.",
+  "purpose": "Reference collision, motion, combat, weapon/player state, visibility, sector controllers, teleports, switches, lighting, player sector effects, line activation, shared thinker scheduling, actor perception and chase, player setup and level transitions, keyboard commands and weapon-overlay drawing, re-expressed in native HolyC. These C files are not compiled or linked into TOOM.",
   "files": [
     {
       "path": "linuxdoom-1.10/p_map.c",
@@ -74,6 +74,22 @@
     {
       "path": "linuxdoom-1.10/p_tick.c",
       "sha256": "21a638b7b1ae4fcb6b6892a731cd27d20f44e2df12dd3325c8215ca4c9aee22f"
+    },
+    {
+      "path": "linuxdoom-1.10/g_game.c",
+      "sha256": "bc8e2e0d76a70f8120174946641a82c46f0116a624f51c011b292e2ffcb78a29"
+    },
+    {
+      "path": "linuxdoom-1.10/p_setup.c",
+      "sha256": "cc56c3ef5eb73aaec4db8be855fd3c192af19bf8f775478d002e9b2e9225872d"
+    },
+    {
+      "path": "linuxdoom-1.10/r_things.c",
+      "sha256": "b3ff03ba213782ed6488a9e0fb0afa0a0ee1f5cfbff8ce498c7133e93e01e0e3"
+    },
+    {
+      "path": "linuxdoom-1.10/r_draw.c",
+      "sha256": "b19edd950d3d56d2d1d6168677d6345c190f081baa8269bfac3d2f3920a36a96"
     }
   ]
 }

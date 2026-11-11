@@ -16,7 +16,7 @@ class View
   I64 masked_cnt;
   Graphics *gr;
   F64 x,y,z,angle,cs,sn,fx,fy,cx,cy;
-  I64 width,height,*stack,sky;
+  I64 width,height,*stack,sky,fuzz;
   I16 *top,*bottom;
   U16 *plane;
   I32 *depth;
@@ -79,41 +79,47 @@ View *ViewNew(Map *tmpm,Graphics *tmpg,Surfaces *surfaces=NULL)
   I64 i,n,w=TM_VIEW_WIDTH,h=TM_VIEW_HEIGHT;
   U8 name[9];
   View *tmpv=CAlloc(sizeof(View));
-  tmpv->map=tmpm; tmpv->gr=tmpg; tmpv->surfaces=surfaces;
-  if (surfaces && (surfaces->map!=tmpm || surfaces->graphics!=tmpg))
-    goto vn_fail;
-  tmpv->masked=MAlloc(tmpm->seg_cnt*sizeof(Seg *));
-  if (tmpm->sector_cnt>32767) goto vn_fail;
-  tmpv->width=w; tmpv->height=h;
-  tmpv->fx=w/2.0; tmpv->fy=w/2.0;
-  tmpv->cx=w/2.0; tmpv->cy=h/2.0;
-  tmpv->top=MAlloc(w*sizeof(I16));
-  tmpv->bottom=MAlloc(w*sizeof(I16));
-  tmpv->plane=MAlloc(w*h*sizeof(U16));
-  tmpv->depth=MAlloc(w*h*sizeof(I32));
-  tmpv->pix=MAlloc(w*h);
-  tmpv->stack=MAlloc((tmpm->node_cnt+2)*sizeof(I64));
-  tmpv->floor=MAlloc(tmpm->sector_cnt*sizeof(FlatRef));
-  tmpv->ceil=MAlloc(tmpm->sector_cnt*sizeof(FlatRef));
-  tmpv->flat=CAlloc(tmpg->wad->cnt*sizeof(U8 *));
-  for (i=0;i<tmpm->sector_cnt;i++) {
-    tmpv->floor[i].name=tmpm->sector[i].floor_name(I64);
-    tmpv->ceil[i].name=tmpm->sector[i].ceil_name(I64);
-    n=ViewFlatFind(tmpg,tmpv->floor[i].name);
-    if (n< -1) goto vn_fail;
-    tmpv->floor[i].lump=n;
-    n=ViewFlatFind(tmpg,tmpv->ceil[i].name);
-    if (n< -1) goto vn_fail;
-    tmpv->ceil[i].lump=n;
+  Bool valid=FALSE;
+  try {
+    tmpv->map=tmpm; tmpv->gr=tmpg; tmpv->surfaces=surfaces;
+    if (surfaces && (surfaces->map!=tmpm || surfaces->graphics!=tmpg))
+      goto vn_fail;
+    tmpv->masked=MAlloc(tmpm->seg_cnt*sizeof(Seg *));
+    if (tmpm->sector_cnt>32767) goto vn_fail;
+    tmpv->width=w; tmpv->height=h;
+    tmpv->fx=w/2.0; tmpv->fy=w/2.0;
+    tmpv->cx=w/2.0; tmpv->cy=h/2.0;
+    tmpv->top=MAlloc(w*sizeof(I16));
+    tmpv->bottom=MAlloc(w*sizeof(I16));
+    tmpv->plane=MAlloc(w*h*sizeof(U16));
+    tmpv->depth=MAlloc(w*h*sizeof(I32));
+    tmpv->pix=MAlloc(w*h);
+    tmpv->stack=MAlloc((tmpm->node_cnt+2)*sizeof(I64));
+    tmpv->floor=MAlloc(tmpm->sector_cnt*sizeof(FlatRef));
+    tmpv->ceil=MAlloc(tmpm->sector_cnt*sizeof(FlatRef));
+    tmpv->flat=CAlloc(tmpg->wad->cnt*sizeof(U8 *));
+    for (i=0;i<tmpm->sector_cnt;i++) {
+      tmpv->floor[i].name=tmpm->sector[i].floor_name(I64);
+      tmpv->ceil[i].name=tmpm->sector[i].ceil_name(I64);
+      n=ViewFlatFind(tmpg,tmpv->floor[i].name);
+      if (n< -1) goto vn_fail;
+      tmpv->floor[i].lump=n;
+      n=ViewFlatFind(tmpg,tmpv->ceil[i].name);
+      if (n< -1) goto vn_fail;
+      tmpv->ceil[i].lump=n;
+    }
+    MemSet(name,0,sizeof(name));
+    StrCpy(name,"SKY1");
+    n=tmpg->wad->dir[tmpm->lump].name[1];
+    if ('1'<=n<='4') name[3]=n;
+    tmpv->sky=TextureFind(tmpg,name);
+    if (tmpv->sky<0) goto vn_fail;
+    valid=TRUE;
+vn_fail:;
+  } catch {
+    ViewDel(tmpv);
   }
-  MemSet(name,0,sizeof(name));
-  StrCpy(name,"SKY1");
-  n=tmpg->wad->dir[tmpm->lump].name[1];
-  if ('1'<=n<='4') name[3]=n;
-  tmpv->sky=TextureFind(tmpg,name);
-  if (tmpv->sky<0) goto vn_fail;
-  return tmpv;
-vn_fail:
+  if (valid) return tmpv;
   ViewDel(tmpv);
   return NULL;
 }
@@ -330,73 +336,80 @@ U0 ViewSeg(View *tmpv,Seg *tmps)
     back_yfloor=(back_floor-tmpv->z)*tmpv->fy;
     back_yceil=(back_ceil-tmpv->z)*tmpv->fy;
   }
-  if (!sb) {
-    mid_n=TextureFind(tmpv->gr,side->middle);
-    if (tmpv->surfaces) mid_n=TextureFrame(tmpv->surfaces,mid_n);
-    mid=TextureHold(tmpv->gr,mid_n);
-  } else {
-    if (sb->ceil<sf->ceil &&
-	  !(tmpv->ceil[front].lump<0 && tmpv->ceil[back].lump<0)) {
-      upper_n=TextureFind(tmpv->gr,side->upper);
-      if (tmpv->surfaces) upper_n=TextureFrame(tmpv->surfaces,upper_n);
-      upper=TextureHold(tmpv->gr,upper_n);
-    }
-    if (sb->floor>sf->floor) {
-      lower_n=TextureFind(tmpv->gr,side->lower);
-      if (tmpv->surfaces) lower_n=TextureFrame(tmpv->surfaces,lower_n);
-      lower=TextureHold(tmpv->gr,lower_n);
-    }
-  }
-  base_light=sf->light>>4;
-  if (tmpm->vertex[tmps->v1].y==tmpm->vertex[tmps->v2].y) base_light--;
-  else if (tmpm->vertex[tmps->v1].x==tmpm->vertex[tmps->v2].x) base_light++;
-  base_light=4*(15-ClampI64(base_light,0,15));
-  for (x=x1;x<=x2;x++,iz+=dz,iu+=du)
-    if (tmpv->top[x]<=tmpv->bottom[x]) {
-      seen=TRUE;
-      d=1.0/iz; u=iu*d;
-      light=ViewLight(base_light,tmpv->fx*16*iz);
-      top=ViewRow(tmpv,front_yceil,iz);
-      bottom=ViewRow(tmpv,front_yfloor,iz)-1;
-      if (sb) {
-	up=ViewRow(tmpv,back_yceil,iz);
-	down=ViewRow(tmpv,back_yfloor,iz)-1;
-	if (tmpv->ceil[front].lump<0 && tmpv->ceil[back].lump<0) top=up;
+  try {
+    if (!sb) {
+      mid_n=TextureFind(tmpv->gr,side->middle);
+      if (tmpv->surfaces) mid_n=TextureFrame(tmpv->surfaces,mid_n);
+      mid=TextureHold(tmpv->gr,mid_n);
+    } else {
+      if (sb->ceil<sf->ceil &&
+	    !(tmpv->ceil[front].lump<0 && tmpv->ceil[back].lump<0)) {
+	upper_n=TextureFind(tmpv->gr,side->upper);
+	if (tmpv->surfaces) upper_n=TextureFrame(tmpv->surfaces,upper_n);
+	upper=TextureHold(tmpv->gr,upper_n);
       }
-      if (tmpv->ceil[front].lump>=0)
-	PlaneMark(tmpv,x,tmpv->top[x],top-1,front*2+2);
-      else
-	SkyColumn(tmpv,x,tmpv->top[x],top-1,iz);
-      if (tmpv->floor[front].lump>=0)
-	PlaneMark(tmpv,x,bottom+1,tmpv->bottom[x],front*2+1);
-      else
-	SkyColumn(tmpv,x,bottom+1,tmpv->bottom[x],iz);
-      if (!sb) {
-	origin=front_ceil+side->y;
-	if (mid && tmpl->flags&16) origin=front_floor+mid->height+side->y;
-	WallColumn(tmpv,mid,x,top,bottom,u,d,origin,light);
-	tmpv->top[x]=tmpv->height;
-	tmpv->bottom[x]=-1;
-      } else {
-	if (up>top) {
+      if (sb->floor>sf->floor) {
+	lower_n=TextureFind(tmpv->gr,side->lower);
+	if (tmpv->surfaces) lower_n=TextureFrame(tmpv->surfaces,lower_n);
+	lower=TextureHold(tmpv->gr,lower_n);
+      }
+    }
+    base_light=sf->light>>4;
+    if (tmpm->vertex[tmps->v1].y==tmpm->vertex[tmps->v2].y) base_light--;
+    else if (tmpm->vertex[tmps->v1].x==tmpm->vertex[tmps->v2].x) base_light++;
+    base_light=4*(15-ClampI64(base_light,0,15));
+    for (x=x1;x<=x2;x++,iz+=dz,iu+=du)
+      if (tmpv->top[x]<=tmpv->bottom[x]) {
+	seen=TRUE;
+	d=1.0/iz; u=iu*d;
+	light=ViewLight(base_light,tmpv->fx*16*iz);
+	top=ViewRow(tmpv,front_yceil,iz);
+	bottom=ViewRow(tmpv,front_yfloor,iz)-1;
+	if (sb) {
+	  up=ViewRow(tmpv,back_yceil,iz);
+	  down=ViewRow(tmpv,back_yfloor,iz)-1;
+	  if (tmpv->ceil[front].lump<0 && tmpv->ceil[back].lump<0) top=up;
+	}
+	if (tmpv->ceil[front].lump>=0)
+	  PlaneMark(tmpv,x,tmpv->top[x],top-1,front*2+2);
+	else
+	  SkyColumn(tmpv,x,tmpv->top[x],top-1,iz);
+	if (tmpv->floor[front].lump>=0)
+	  PlaneMark(tmpv,x,bottom+1,tmpv->bottom[x],front*2+1);
+	else
+	  SkyColumn(tmpv,x,bottom+1,tmpv->bottom[x],iz);
+	if (!sb) {
 	  origin=front_ceil+side->y;
-	  if (upper && !(tmpl->flags&8)) origin=back_ceil+upper->height+side->y;
-	  WallColumn(tmpv,upper,x,top,up-1,u,d,origin,light);
+	  if (mid && tmpl->flags&16) origin=front_floor+mid->height+side->y;
+	  WallColumn(tmpv,mid,x,top,bottom,u,d,origin,light);
+	  tmpv->top[x]=tmpv->height;
+	  tmpv->bottom[x]=-1;
+	} else {
+	  if (up>top) {
+	    origin=front_ceil+side->y;
+	    if (upper && !(tmpl->flags&8))
+	      origin=back_ceil+upper->height+side->y;
+	    WallColumn(tmpv,upper,x,top,up-1,u,d,origin,light);
+	  }
+	  if (down<bottom) {
+	    origin=back_floor+side->y;
+	    if (tmpl->flags&16) origin=front_ceil+side->y;
+	    WallColumn(tmpv,lower,x,down+1,bottom,u,d,origin,light);
+	  }
+	  tmpv->top[x]=ClampI64(MaxI64(tmpv->top[x],MaxI64(top,up)),
+		0,tmpv->height);
+	  tmpv->bottom[x]=ClampI64(MinI64(tmpv->bottom[x],MinI64(bottom,down)),
+		-1,tmpv->height-1);
 	}
-	if (down<bottom) {
-	  origin=back_floor+side->y;
-	  if (tmpl->flags&16) origin=front_ceil+side->y;
-	  WallColumn(tmpv,lower,x,down+1,bottom,u,d,origin,light);
-	}
-	tmpv->top[x]=ClampI64(MaxI64(tmpv->top[x],MaxI64(top,up)),
-	      0,tmpv->height);
-	tmpv->bottom[x]=ClampI64(MinI64(tmpv->bottom[x],MinI64(bottom,down)),
-	      -1,tmpv->height-1);
       }
+    if (seen && sb && side->middle[0] && side->middle[0]!='-') {
+      if (tmpv->masked_cnt>=tmpm->seg_cnt) throw('Masked');
+      tmpv->masked[tmpv->masked_cnt++]=tmps;
     }
-  if (seen && sb && side->middle[0] && side->middle[0]!='-') {
-    if (tmpv->masked_cnt>=tmpm->seg_cnt) throw('Masked');
-    tmpv->masked[tmpv->masked_cnt++]=tmps;
+  } catch {
+    if (mid) TextureDrop(tmpv->gr,mid_n);
+    if (upper) TextureDrop(tmpv->gr,upper_n);
+    if (lower) TextureDrop(tmpv->gr,lower_n);
   }
   TextureDrop(tmpv->gr,mid_n);
   TextureDrop(tmpv->gr,upper_n);

@@ -20,7 +20,8 @@ Actor *ImpactNew(Motion *tmpm,I64 x,I64 y,I64 z,I64 damage,
 }
 
 U0 AttackApply(Motion *tmpm,Attack *trace,Actor *source,I64 damage,
-	U0 (*special)(Actor *source,I64 line)=NULL)
+	U0 (*special)(Actor *source,I64 line,U8 *context)=NULL,
+	U8 *context=NULL)
 {//Snapshot query results before line actions can issue another attack.
   World *tmpw=tmpm->world;
   I64 n=trace->special_cnt,i,*lines,kind=trace->kind,id=trace->target,
@@ -31,7 +32,7 @@ U0 AttackApply(Motion *tmpm,Attack *trace,Actor *source,I64 damage,
     lines=MAlloc(n*sizeof(I64));
     MemCpy(lines,trace->special,n*sizeof(I64));
     try {
-      for (i=0;i<n;i++) (*special)(source,lines[i]);
+      for (i=0;i<n;i++) (*special)(source,lines[i],context);
     } catch {
       Free(lines);
     }
@@ -87,4 +88,30 @@ Actor *PlayerMissileNew(Motion *tmpm,Attack *trace,Actor *source,I64 type)
   if (trace->target) slope=trace->slope;
   else angle=source->angle;
   return MissileNew(tmpm,source,type,angle,slope);
+}
+
+Actor *ActorMissileNew(Motion *tmpm,Actor *source,Actor *target,I64 type)
+{//Spawn and sound precede shadow RNG; vertical aim uses integer travel tics.
+  World *world=tmpm->world;
+  ActorInfo *info;
+  Actor *actor;
+  I64 distance,angle;
+  if (source->world!=world || target->world!=world) throw('World');
+  if (!source->active || !target->active) return NULL;
+  if (!(0<=type<TM_ACTOR_NUM)) throw('Missile');
+  info=world->data->info+type;
+  if (!(info->flags&TM_MF_MISSILE) || info->speed<=0) throw('Missile');
+  actor=WorldSpawn(world,type,source->x,source->y,source->z+32*65536);
+  if (tmpm->sound && info->see_snd) (*tmpm->sound)(actor,info->see_snd);
+  actor->target=source->id;
+  angle=AngleFrom(world->data,target->x-source->x,target->y-source->y);
+  if (target->flags&TM_MF_SHADOW) angle+=WorldRandDiff(world)<<20;
+  actor->angle=angle&0xFFFFFFFF;
+  actor->vx=FixedMul(info->speed,AngleCos(world->data,angle));
+  actor->vy=FixedMul(info->speed,AngleSin(world->data,angle));
+  distance=MaxI64(DistanceApprox(target->x-source->x,target->y-source->y)/
+	info->speed,1);
+  actor->vz=(target->z-source->z)/distance;
+  MissileStart(tmpm,actor);
+  return actor;
 }

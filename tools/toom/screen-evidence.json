@@ -1,0 +1,298 @@
+{
+  "status": "bounded-native-live-scene-composition-proof",
+  "native": {
+    "templeos": "5.03",
+    "backend": "QEMU/KVM",
+    "evidence": "qemu-9wfqon58"
+  },
+  "hemu": {
+    "web": "b7e6e0790118aae885886ee0b49a0ef1e90231d8",
+    "hemu": "486f8a68bca0ca872cc99c28d1429830d5b53e84",
+    "compiler": "dbd1946838cfd33dd7c86cda51acb8528c824697"
+  },
+  "sourceSha256": "08742b7ecd32861da70c2f5baaf2d2931f68a1e8579a4f9c13440e01c9403a48",
+  "assetHashes": {
+    "PHASE1.WAD": "7323bcc168c5a45ff10749b339960e98314740a734c30d4b9f3337001f9e703d",
+    "PHASE2.WAD": "a8772e088847032510d97ba2312406a6998f21cbab44d4ff10696faa9c0ecd4b",
+    "TMDATA.BIN": "324b84a6aec37d174173ed031e28e8ccef2bed3b0834d91b7349309b79b0868f"
+  },
+  "checks": {
+    "cases": 31,
+    "frames": 24,
+    "scope": [
+      "Six scene stages in each of E1M1, E2M2, MAP01 and MAP30: initial load, forward run, turning while firing, strafing while firing, pause and 35 further simulation tics.",
+      "Native and HEMU match all indexed-frame and private-CDC hashes, level tics and RNG positions.",
+      "Every actor record, the complete Player/World records and persistent clock remain byte-for-byte unchanged by GameDraw.",
+      "The output preserves right/bottom margins and CDC row padding.",
+      "Missing level, undersized DC, active session, thinking/ticking world, missing player and invalid flat reject correctly; the session guard releases after exceptions and drawing can retry.",
+      "Game/level/render-cache/CDC teardown returns the task heap to baseline."
+    ]
+  },
+  "traceFields": [
+    "phase",
+    "episode",
+    "map",
+    "stage",
+    "levelTic",
+    "random",
+    "indexedHash",
+    "dcHash"
+  ],
+  "trace": [
+    [
+      1,
+      1,
+      1,
+      0,
+      0,
+      59,
+      1853636048,
+      1514360849
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      61,
+      2508699674,
+      3658992414
+    ],
+    [
+      1,
+      1,
+      1,
+      2,
+      5,
+      61,
+      3620738498,
+      2086691066
+    ],
+    [
+      1,
+      1,
+      1,
+      3,
+      13,
+      64,
+      3731925937,
+      1160118836
+    ],
+    [
+      1,
+      1,
+      1,
+      4,
+      13,
+      64,
+      3731925937,
+      1160118836
+    ],
+    [
+      1,
+      1,
+      1,
+      5,
+      48,
+      65,
+      1577278801,
+      2175748109
+    ],
+    [
+      1,
+      2,
+      2,
+      0,
+      0,
+      183,
+      1427535584,
+      3837395303
+    ],
+    [
+      1,
+      2,
+      2,
+      1,
+      1,
+      184,
+      1676297497,
+      3781605511
+    ],
+    [
+      1,
+      2,
+      2,
+      2,
+      5,
+      185,
+      137616328,
+      3329644810
+    ],
+    [
+      1,
+      2,
+      2,
+      3,
+      13,
+      185,
+      1008517626,
+      3420659551
+    ],
+    [
+      1,
+      2,
+      2,
+      4,
+      13,
+      185,
+      1008517626,
+      3420659551
+    ],
+    [
+      1,
+      2,
+      2,
+      5,
+      48,
+      185,
+      1387940304,
+      1399783942
+    ],
+    [
+      2,
+      1,
+      1,
+      0,
+      0,
+      184,
+      138289627,
+      611674477
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      185,
+      551329887,
+      3809638267
+    ],
+    [
+      2,
+      1,
+      1,
+      2,
+      5,
+      187,
+      3185016294,
+      3118109961
+    ],
+    [
+      2,
+      1,
+      1,
+      3,
+      13,
+      195,
+      4127201099,
+      1390229805
+    ],
+    [
+      2,
+      1,
+      1,
+      4,
+      13,
+      195,
+      4127201099,
+      1390229805
+    ],
+    [
+      2,
+      1,
+      1,
+      5,
+      48,
+      214,
+      2378709774,
+      1832354424
+    ],
+    [
+      2,
+      1,
+      30,
+      0,
+      0,
+      85,
+      2340305621,
+      2327972708
+    ],
+    [
+      2,
+      1,
+      30,
+      1,
+      1,
+      85,
+      524403606,
+      2716279696
+    ],
+    [
+      2,
+      1,
+      30,
+      2,
+      5,
+      85,
+      3243154373,
+      2158898090
+    ],
+    [
+      2,
+      1,
+      30,
+      3,
+      13,
+      85,
+      1176713759,
+      2358037675
+    ],
+    [
+      2,
+      1,
+      30,
+      4,
+      13,
+      85,
+      1176713759,
+      2358037675
+    ],
+    [
+      2,
+      1,
+      30,
+      5,
+      48,
+      85,
+      1351456781,
+      1279616194
+    ]
+  ],
+  "inputs": {
+    "games/Toom/TmScreen.HC": "54386654b6eaa3aab7a8f4a8087e59eb989aefdad5d23cd365c2959857e77aa7",
+    "tools/toom/Screen.HC": "75dd8644c7acadcc5b67e12e9237ed2adaff52b2a208e815ae97ca005f38f055",
+    "tools/toom/screen.test.mjs": "c637765fcc76d4cb648a98f405902f95de1eded12cbce801a920d2ae880a08dd",
+    "games/Toom/Load.HC": "5478ccc651e798c0fbde610a1cc54eafabe6ec72163c418a1463e86576c906d8",
+    "games/Toom/TmOverlay.HC": "6f4adb56ed7b326a0e6548be673489713c2e58d047689f79072f2fd677a8feca"
+  },
+  "limitations": [
+    "GameDraw composes scene and weapon overlays; it is not a complete windowed host.",
+    "HUD, audio presentation, world power-up lighting and spectre fuzz remain unfinished.",
+    "These are bounded image/state comparisons, not original Doom full-scene pixel equivalence, completed maps or full-game frame-rate evidence.",
+    "TmOverlay.HC and TmScreen.HC are compiled after Load.HC; the forthcoming application host will own display lifetime."
+  ],
+  "overlay": "Weapon and flash overlays now participate; their separate original-C witness is recorded in overlay-evidence.json.",
+  "beforeCheckpoint": "ae6e40e"
+}

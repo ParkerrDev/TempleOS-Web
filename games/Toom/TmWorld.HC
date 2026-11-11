@@ -7,18 +7,27 @@ class ActorSlot
   I64 next,generation;
 };
 
+extern class Actions;
+
 class World
 {
   Thinker thinkers;
+  Actions *actions;
   Map *map;
   GameData *data;
   Collision *collision;
   ActorSlot *slot;
   I64 slot_cap,free_slot,actor_cnt,*blocks,skill,random,tic,player,
 	player_start,total_kills,total_items,total_secrets,max_radius,
-	first,last,hit_actor,hit_kind;
-  Bool thinking;
+	first,last,hit_actor,hit_kind,exit_rqst;
+  Bool thinking,ticking,fast;
 };
+
+U0 WorldIdle(World *tmpw)
+{
+  if (tmpw->thinking) throw('Thinking');
+  if (tmpw->ticking) throw('Ticking');
+}
 
 I64 WorldRand(World *tmpw)
 {
@@ -75,6 +84,20 @@ U0 WorldActorLink(World *tmpw,Actor *tmpa)
   }
 }
 
+Bool WorldActorPlace(World *tmpw,Actor *tmpa,I64 x,I64 y,I64 z)
+{//Forced placement bypasses collision while keeping spatial ownership together.
+  I64 sector,floor,ceil;
+  if (tmpa->world!=tmpw) throw('World');
+  if (!tmpa->active) return FALSE;
+  sector=FixedSector(tmpw->map,x,y);
+  floor=tmpw->map->sector[sector].floor; ceil=tmpw->map->sector[sector].ceil;
+  WorldActorUnlink(tmpw,tmpa);
+  tmpa->x=x; tmpa->y=y; tmpa->z=z; tmpa->sector=sector;
+  tmpa->floor=floor; tmpa->ceil=ceil;
+  WorldActorLink(tmpw,tmpa);
+  return TRUE;
+}
+
 U0 WorldSlotsGrow(World *tmpw)
 {//Actor allocations stay stable when the compact handle table grows.
   I64 i,old=tmpw->slot_cap,n=MaxI64(256,old*2);
@@ -93,7 +116,8 @@ U0 WorldDel(World *tmpw)
 {
   I64 i;
   if (tmpw) {
-    if (tmpw->thinking) throw('Thinking');
+    WorldIdle(tmpw);
+    if (tmpw->actions) throw('Actions');
     for (i=0;i<tmpw->slot_cap;i++) Free(tmpw->slot[i].actor);
     Free(tmpw->slot); Free(tmpw->blocks);
     CollisionDel(tmpw->collision); Free(tmpw);
@@ -106,10 +130,14 @@ World *WorldNew(Map *tmpm,GameData *tmpd,I64 skill=2)
   QueInit(&tmpw->thinkers);
   tmpw->map=tmpm; tmpw->data=tmpd; tmpw->skill=ClampI64(skill,0,4);
   tmpw->free_slot=tmpw->player_start=-1;
-  tmpw->blocks=CAlloc(tmpm->blockmap(U16 *)[2]*
-	tmpm->blockmap(U16 *)[3]*sizeof(I64));
-  tmpw->collision=CollisionNew(tmpm);
-  WorldSlotsGrow(tmpw);
+  try {
+    tmpw->blocks=CAlloc(tmpm->blockmap(U16 *)[2]*
+	  tmpm->blockmap(U16 *)[3]*sizeof(I64));
+    tmpw->collision=CollisionNew(tmpm);
+    WorldSlotsGrow(tmpw);
+  } catch {
+    WorldDel(tmpw);
+  }
   return tmpw;
 }
 
@@ -123,8 +151,8 @@ Actor *WorldSpawn(World *tmpw,I64 type,I64 x,I64 y,I64 z=TM_FLOOR_Z)
   Actor *tmpa,*last;
   if (!(0<=type<TM_ACTOR_NUM)) return NULL;
   if (tmpw->free_slot<0) WorldSlotsGrow(tmpw);
-  n=tmpw->free_slot; slot=tmpw->slot+n; tmpw->free_slot=slot->next;
-  tmpa=CAlloc(sizeof(Actor)); slot->actor=tmpa; tmpa->world=tmpw;
+  n=tmpw->free_slot; slot=tmpw->slot+n; tmpa=CAlloc(sizeof(Actor));
+  tmpw->free_slot=slot->next; slot->actor=tmpa; tmpa->world=tmpw;
   info=tmpw->data->info+type;
   tmpa->id=slot->generation<<32|(n+1);
   tmpa->type=type; tmpa->active=TRUE;

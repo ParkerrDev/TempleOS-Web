@@ -1,7 +1,7 @@
 # Native TOOM work in progress
 
 This directory contains the new TempleOS implementation. It is not yet a
-playable game and does not replace the existing catalog entry. The old port is
+complete playable game and does not replace the existing catalog entry. The old port is
 preserved in `../upstream/TOOM` with its original provenance.
 
 The implemented foundation uses native V5.03 file and memory APIs:
@@ -32,6 +32,10 @@ The implemented foundation uses native V5.03 file and memory APIs:
   wall/sprite depth tests. Sky boundaries retain invisible depth barriers.
   A separate 4 MiB decoded sprite cache evicts before
   allocation. Sprites are not decoded until requested.
+- Weapon/flash overlays retain original unit-scale fixed-point placement,
+  clipping, full-bright/fixed/local lighting and invisibility column order.
+  Their native indexed pixels use the existing 2x2 TempleOS palette conversion.
+  The original fifty-step fuzz sequence persists across level changes.
 - Masked middle-wall textures use shared wall projection, preserve transparent
   holes and top/bottom pegging, and clip against nearer walls and objects.
 - All 22 original flat and wall animation cycles use compact per-level
@@ -54,6 +58,68 @@ The implemented foundation uses native V5.03 file and memory APIs:
   interleaves timed doors and lights by sector order and counts secret sectors.
   The thinker pass advances neither the level clock nor rendering. Reentry and
   destruction of live contexts during that pass fail before changing ownership.
+- A session owns its WAD, private state data, graphics and sprite caches. A
+  candidate level owns the complete simulation and view graph; failed loads
+  retain the active level. Successful replacement carries inventory, RNG and
+  brain phase with original rebirth/setup rules. Contact, line, sound-alert and
+  actor actions bind to the same level. Fast/nightmare state changes affect
+  only that session's data; nightmare monster respawn is not yet implemented.
+- A single-player tic runs player logic, shared thinkers, surface updates and
+  buttons before advancing the common level clock. Pause stops that sequence;
+  player and weapon bob use the same clock as hazards and animation. Normal and
+  secret exits become pending requests, so the active tic finishes before the
+  host replaces a level. Reentry and destruction of world-linked owners during
+  an active tic fail before releasing memory. Exceptions release the active
+  guard while retaining effects that already occurred.
+- Held-key commands use the native merged scan-code bitmap, with optional
+  WASD aliases. The original six-tic turning ramp, walk/run rates, strafe
+  modifier, opposing-key cancellation and numeric weapon priority are retained.
+  The native window host owns focus, 35 Hz timing and pause policy.
+- Per-level hearing uses an owned bounded queue and the shared sector edge
+  index. Alerts cross at most one sound-blocking line, stop at closed openings,
+  and revisit a sector if an unblocked route improves its first route. Sound
+  targets are generation handles. Player search retains the four-slot order;
+  ambush, facing, see sounds and melee/missile decisions preserve the original
+  branches and random consumption. Chase movement retains diagonal/cardinal
+  direction search, octant turns, reaction/target countdowns, attack priority
+  and active-sound timing. Failed movement can adjust a floating actor's height
+  or use encountered doors in reverse order. Captured lines survive nested
+  queries, and temporary storage is released if a callback fails. Actor actions resolve through a typed context borrowed by each world.
+  Binding and unbinding require an idle world; the persistent game clock is
+  borrowed explicitly and is independent of the level tic.
+- Ordinary monster shots retain their sound/facing/aim order, shared shotgun
+  slope and per-pellet RNG. Imp, demon, cacodemon, bruiser and revenant melee
+  retain their distinct sound and damage order; projectile actions use the
+  native actor-targeted launch path. Mancubus volleys preserve the initial
+  missile step before spread changes horizontal velocity; lost-soul charge
+  preserves sound/flag/facing order and aims at the target center.
+  Pain-elemental spawning counts dying skulls, retains the original 21st-skull
+  boundary, and sends blocked spawns through ordinary damage/death handling.
+  Its three death spawns observe earlier spawns in the same action.
+  Revenant launch restores its temporarily raised source height on failure;
+  the extra missile step updates spatial ownership. Tracer homing receives the
+  persistent game tick explicitly and emits its trail before checking targets.
+  Arch-vile resurrection preserves block-column/row/chain order, raw collision
+  checks, original crushed-body sizes and the heal/sound/raise sequence.
+  Its fire tracks the target facing while visible; the attack retains direct
+  damage, vertical launch and radius-blast order. Fire placement refreshes
+  spatial ownership, and missing generation handles stop dependent actions.
+  Refire checks preserve the early random
+  return before health and sight tests. Enemy and player shots pass an explicit
+  level context to shootable-line actions; captured impact data survives nested
+  callbacks, and exceptions release temporary storage.
+- Pain/death/fall actions retain sound variant RNG and boss full-volume origins.
+  Footstep actions emit their sound before chase, and corpse fall removes only
+  solidity. The player death sound takes an explicit episode/commercial rule.
+  Explosion and BFG actions share the checked radius and forty-ray damage paths.
+- Boss death actions use explicit episode/map rules and require the living
+  single player where the original does. Same-type survivors block victory;
+  Keen fall still clears solidity before that check. Numeric sector tags start
+  the existing floor/door controllers without fabricating a linedef.
+  Brain ending effects retain their full-volume sounds, 65-explosion sweep,
+  original fixed-point height offset and random-draw/timer order.
+  Brain target collection owns generation handles in thinker order, with no
+  fixed 32-target capacity; refreshing targets preserves the easy-mode phase.
 - Actor contact queries preserve missile source/species rules, skull impacts
   and pickup-before-wall ordering. The spatial query accommodates large actors;
   contact callbacks defer reclamation until the end of the tic. Nested contact
@@ -77,7 +143,7 @@ The implemented foundation uses native V5.03 file and memory APIs:
   requests preserve their neighbor, RNG and mover-ownership rules.
 - Grounded player sector effects handle the original damage cadence, boot
   protection/leak RNG, secrets and the damaging exit sector. Exit sectors
-  clear god mode, preserve invulnerability and use an explicit exit callback;
+  clear god mode, preserve invulnerability and record a pending normal exit;
   actual level transition remains separate.
 - Use, crossing and shot events dispatch all original line specials. Use traces
   stop at the first special line or closed opening; one-shot/repeat behavior,
@@ -238,6 +304,54 @@ HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/special-dispatch.test.mjs
 HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/think-order.test.mjs
 HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/think.test.mjs
 HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/think-map.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/clock-order.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/clock.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/enemy-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/noise.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/enemy.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/chase-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/walk-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/chase.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/projectile-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/projectile.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/combat-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/combat.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/effect-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/effect.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/fat-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/fat.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/pain-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/pain.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/place.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/tracer-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/tracer.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/position.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/vile-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/vile.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/fire-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/fire.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/boss-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/boss.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/ending-decisions.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/ending.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/awake.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/awake-real.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/spit.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/spit-real.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/cube.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/cube-real.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/cube-map.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/action.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/action-real.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/level.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/level-alloc.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/setup.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/input.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/overlay.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/screen.test.mjs > /tmp/toom-screen.json
+BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web REFERENCE=/tmp/toom-screen.json node tools/toom/screen.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/level-maps.test.mjs > /tmp/toom-level-maps.json
+BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web REFERENCE=/tmp/toom-level-maps.json node tools/toom/level-maps.test.mjs
 HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/anim.test.mjs
 HOLYC_WASM=/path/to/HolyC-wasm OUT=/tmp/toom-surfaces.json node tools/toom/surface-draw.test.mjs
 BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web REFERENCE=/tmp/toom-surfaces.json node tools/toom/surface-draw.test.mjs
@@ -311,7 +425,7 @@ of rooms: step/dropoff/headroom boundaries, float/teleport/noclip flags, atomic
 rejection, actor links, pickup contacts and crossed-line ordering, including
 callbacks that perform another query or throw after the position commits.
 Step and headroom tests include one-Q16-unit boundaries.
-Actual line actions remain part of the pending simulation stage.
+Actual line actions are covered by the line-event and level composition gates.
 The path check compares all hit records for 5,012 rays across the 36 maps and
 an independent full geometry/actor scan. It includes long rays, exact grid and
 vertex boundaries, large actors in neighboring cells, wall/actor ties, all four
@@ -334,17 +448,25 @@ The damage check covers 4,752 player boundaries for health, armor, difficulty,
 invulnerability, god mode and the end-sector survival rule, plus 20 focused
 monster cases for thrust, pain/retaliation, skulls, corpse flags, overkill,
 item drops and callback removal. Invalid zero-mass actor data is rejected.
-Weapon actions are checked separately; actor action dispatch remains unfinished.
+Weapon and actor actions have separate checked dispatchers.
 The inventory check covers 2,304 independent ammo/auto-selection combinations
 and 52 pickup/respawn cases, including all item families, duplicate/full
 inventories, powers, dropped weapons, reach, and pickup during a blocked move.
 The data loader rejects the unused ammo enum marker, invalid weapon states and
-older pack formats. Powers are granted here; their countdown and visible/audio
-effects remain part of the unfinished game loop.
+older pack formats. Player tics advance power durations; their HUD and audio
+presentation remain unfinished.
 The impact check covers 18 effect/projectile cases, including all three player
 missiles, source immunity, auto-aim, close-wall explosions, nested line actions,
 stale targets and repeated exception cleanup. Intentional test exceptions skip
 Adam logging so the heap assertion measures the owned trigger buffer.
+Actor-targeted missiles have their own native entry point: spawn and sound
+precede shadow RNG, and vertical aim uses integer travel time. It shares the
+atomic initial half-step with player projectiles. Original `P_SpawnMissile`
+supplies 17,920 decision cases across eight projectile types; 137 assembled
+cases check real half-steps, timers, NOBLOCKMAP behavior, sound order, owner/type
+guards and callback-failure cleanup. Native and pinned HEMU evidence is in
+`tools/toom/projectile-evidence.json`. The existing impact gate still passes;
+the playable host still needs the complete level owner.
 The weapon check covers 13,824 independently computed ammo/owned-weapon
 selections and 35 animation/combat cases. Nine 200-tic firing schedules match
 canonical shot intervals and ammunition costs; every weapon action is reached.
@@ -363,7 +485,7 @@ The blast check covers 256 independently calculated portal-height cases and
 self-damage, exception cleanup and forty BFG effects with exact RNG/damage.
 The sight check compares 6,912 rays across all 36 maps with an independent
 full-linedef scan, including REJECT and 927 visible pairs. These are actor
-combat foundations; the actor action dispatcher is still unfinished.
+combat foundations; the playable host is still unfinished.
 The sector fixtures cover 430 movement/contact contracts, including fractional
 steps, strict destination completion, crush cadence, callbacks that spawn or
 retire actors, nested queries and exception recovery. An independent map scan
@@ -415,8 +537,163 @@ original routine's read after its free callback. Eighteen real-controller cases
 cover interleaved RNG, floor/actor order, callback spawns, retirement, exception
 cleanup, reentry/destruction guards and timed-door/light initialization order.
 All 36 real maps retain 626 light controllers and 183 secret sectors in their
-expected order. These are simulation foundations; the full game clock, actor
-AI/actions and level progression remain unfinished.
+expected order. The clock-order oracle separately compiles original `P_Ticker`
+and compares 256 pause/resume cases with the native phase sequence. Twenty real
+cases cover first-tic doors/buttons, the shared player/weapon clock, queued exits,
+context and clock bounds, callback reentry/destruction, exception cleanup and
+allocation/read stability. The player gate includes the complete program to
+catch composition problems such as conflicting height constants. These remain
+simulation foundations; host scheduling and level progression are unfinished.
+Clock evidence is recorded in `tools/toom/clock-evidence.json`. Its HEMU
+exception/heap fixture uses the normal fresh-task launch path, matching the
+native oracle: TempleOS logs exceptions to Adam, whose document allocations
+must not be counted as allocations retained by the tested program.
+The perception oracle compiles five original `p_enemy.c` functions and compares
+30,632 native decisions, including target/flag/angle changes, sound and state
+calls, sight/angle query counts and exact RNG positions. A separate oracle uses
+the original recursive hearing functions for 3,178 graphs and 6,356 alerts;
+cycles, closed/equal-height openings, sound barriers, improved routes, retained
+targets and graphs up to 130 sectors are covered. Twenty-one assembled-module
+cases exercise actual sight, doors, facing, state callbacks, stale/reused actor
+handles and cleanup. All pass native TempleOS and the pinned HEMU engine in
+`tools/toom/enemy-evidence.json`. Neither these fixtures nor the perception API
+constitute a completed monster AI or gameplay qualification.
+The chase oracle compares 29,182 scenarios with original `P_TryWalk`,
+`P_NewChaseDir` and `A_Chase`, including complete movement/sound/state query
+traces. The movement oracle compares 13,824 original `P_Move` cases plus two
+nested-query/exception ownership cases. Twenty real-map cases cover walls,
+floating height, door restrictions, crossing callbacks, attack-state entry and
+cleanup. Their native and pinned HEMU results are in
+`tools/toom/chase-evidence.json`. The shared fast flag currently affects chase
+selection only; fast state durations and projectile speeds still need their
+level setup. None of these fixtures install an incomplete action dispatcher.
+The ordinary-combat oracle compares 18,304 cases against thirteen original
+actions, retaining all ordered angle, sight, sound, aim, shot, damage, missile
+and state observations with their RNG positions. Twenty-four real-map cases
+exercise effects, damage, projectiles, refire, enemy and player shootable-door
+triggers, nested queries and callback-failure cleanup. Their native and pinned
+HEMU results are in `tools/toom/combat-evidence.json`. The playable host remains unfinished.
+The effect oracle compares 6,266 cases with nine original death, pain, fall,
+footstep and explosion actions. Nineteen assembled cases add real movement,
+death/pain state chains, episode-specific player sounds, owner/active guards
+and callback-failure cleanup. The 279-case blast fixture now exercises explosion
+and BFG action entry points, including blocked sight, boss immunity, missing
+firers, all forty rays and callback failure. Native and pinned HEMU results
+are in `tools/toom/effect-evidence.json`.
+Mancubus spread and lost-soul charge match 2,334 original-C cases, including
+all random starts, angle wrap and full event traces. Ninety actual two-missile
+cases verify that initial positions precede spread changes, and twelve more
+cover guards, callback failure, ownership and charge motion. Native and pinned
+HEMU evidence is recorded in `tools/toom/fat-evidence.json`.
+Pain-elemental spawning matches 3,468 original-C cases for population limits,
+dying/retired actors, placement, damage and ordered charge events. Sixteen real
+cases add actual collision/death handling, generation reuse, targetless spawns,
+shadow RNG and callback-failure cleanup. Native and pinned HEMU results are in
+`tools/toom/pain-evidence.json`.
+Tracer homing matches 2,828 original-C cases with controlled puff/angle queries.
+Its 110 real launch/trail/clock cases and 165 forced-placement cases pass native
+and pinned HEMU; exact scopes are in `tools/toom/tracer-evidence.json`. Forced
+placement refreshes spatial metadata immediately. Tracer puffs explicitly use
+the normal animation, avoiding the original shared punch-range artifact. These
+are stated native design choices, not a demo-synchronization claim.
+Raw position queries and ordinary movement acceptance match 5,400 original-C
+cases on native TempleOS and pinned HEMU. The optional raw query gathers actor
+and line bounds without adding movement-only height, step and dropoff rules.
+Default collision, contact and movement regressions remain green; exact scopes
+are in `tools/toom/position-evidence.json`.
+Arch-vile resurrection matches 8,160 original-C decision cases across every
+canonical actor definition. Twenty-five actual geometry/lifecycle cases pass
+native TempleOS and pinned HEMU, including competing corpses, blocked queries,
+crushed bodies, shadow RNG and temporary-height restoration on exceptions.
+Exact hashes and controlled oracle boundaries are in `tools/toom/vile-evidence.json`.
+Arch-vile fire and attack match 6,144 original-C cases with controlled sight,
+damage and spawn boundaries. Thirty-six actual geometry/damage/lifecycle cases
+pass native TempleOS and pinned HEMU. The spawn boundary explicitly corrects
+the original repeated-x coordinate typo; an occluded real-spawn case verifies
+target x/y. Follow and blast moves refresh spatial ownership. Exact hashes,
+callback failure setup and limitations are in `tools/toom/fire-evidence.json`.
+Boss/Keen death decisions match 15,340 original-C cases. Thirty-two native and
+pinned HEMU integration cases run the selected controllers to completion,
+check level exits and preserve every linedef. The existing 14,873 door cases
+and 768 floor cases (107,940 tics) also pass both backends. Exact scope and
+source hashes are in `tools/toom/boss-evidence.json`.
+Brain ending effects match 1,024 original-C cases covering all random starts
+and every emitted actor's position, velocity, state/frame and timer. Nine
+native and pinned HEMU lifecycle cases include 80 actual thinker tics and
+exception cleanup. Exact controlled boundaries and hashes are recorded in
+`tools/toom/ending-evidence.json`.
+Target collection matches 864 original-C cases within the original 32-target
+limit. Thirteen actual native and pinned HEMU cases add populations through
+257, actor-slot growth, repeated refresh, stale handles and exception cleanup.
+The larger table is an explicit native extension, recorded with exact scopes
+in `tools/toom/awake-evidence.json`.
+Cube launch matches 1,152 original-C decisions and 63 real native/HEMU cases,
+including all ten Phase 2 MAP30 marker trajectories at four random starts.
+Zero-speed/empty original-C paths have separate divide-by-zero witnesses;
+horizontal, coincident and short travel get explicit finite corrections.
+These are not labeled original parity. See `tools/toom/spit-evidence.json`.
+Cube arrival matches 4,096 original-C decision traces. Its 282 real cases
+cover all random starts, sounds, player search, immediate state actions,
+telefrag death/item drops, generation handles, callback failure and cleanup.
+Forty additional isolated MAP30 flights run from launch through actual motion,
+state-clock arrival and cube retirement on native TempleOS and pinned HEMU.
+Their expected monster types come from the original-C witness. These single
+trajectories omit other map actors and spitter actions; they do not qualify
+whole-level gameplay. Exact scope is in `tools/toom/cube-evidence.json`.
+Actor routing covers 871 reachable states and all 53 actor action IDs,
+including the null action. Its 530 boundary checks verify component selection,
+arguments and independent world contexts; 50 real cases check ownership,
+cleanup, unsupported weapon-only actions, nested cross-world callbacks, live
+persistent clocks and a cube flight through the installed dispatcher.
+The 324 shared-thinker scenarios and 2,628 calls remain exact. These are routing
+and composition checks, with behavior evidence supplied by the individual
+component oracles above. See `tools/toom/action-evidence.json`. Level ownership
+is now checked separately below; the playable host and progression remain unfinished.
+Simulation allocation gates inject all 54 counted failure points across 15
+constructor/create-delete paths and four buffer growth paths. The 77 cases
+include eight busy-world guards; native TempleOS and pinned HEMU preserve heap,
+owner bindings and retryable storage. The prior source has a native 160-byte
+leak witness. Normal path, weapon and dispatcher checks still pass. These
+controlled failures do not simulate physical RAM exhaustion or qualify the
+unbuilt level host. See `tools/toom/alloc-evidence.json`.
+Loader gates add 153 cases: 134 injected allocation/read failures, 12 successful
+construction or lazy-load paths, and seven malformed inputs. Memory, file
+handles and cache publication are checked after failure and retry. All 36 maps,
+853 decoded sprite images, 967 state clocks and 288 native/HEMU renderer views
+still pass their bounded checks. These are application ownership boundaries,
+not an audit of OS internals. See `tools/toom/load-alloc-evidence.json`.
+The contact-effect dispatcher matches 4,640 decisions from the original C
+collision routine, including RNG, damage source and skull reset order. Another
+1,037 native/HEMU cases execute real damage, pickups, state actions and cleanup.
+The level owner installs this binding. These component checks do not turn the
+renderer preview into gameplay. See `tools/toom/touch-evidence.json`.
+Session/level gates add 20 lifecycle cases and 429 injected allocation/read
+failures, preserving the active level and heap on rejection. The original C
+setup routines supply 108 player/overlay profiles; complete data-pack comparisons
+check ordinary, nightmare and forced-fast setup. These caught and corrected a
+carried overlay-X reset and the rebirth view-position sentinel ordering. All 68
+official maps construct 22,987 actors with matching native/HEMU RNG positions
+and actor-type traces. This is level composition, not a complete playable host,
+nightmare-respawn implementation or frame-rate proof. See
+`tools/toom/level-evidence.json`.
+Keyboard input adds 9,216 comparisons with the original C command builder and
+276 native scan-code/alias cases. Both backends preserve movement, turn-ramp
+state, buttons, weapon priority and complete release. Mouse/joystick and host
+focus/pause policy are outside that fixture. See `tools/toom/input-evidence.json`.
+Live-scene composition adds 24 matching native/HEMU frames after running,
+turning, firing, strafing and pausing in four maps from both phases. Rendering
+leaves every actor, Player/World record and clock unchanged, preserves private
+CDC margins, and releases its session guard after rejection. Seven guard cases
+and final heap cleanup also pass. `TmOverlay.HC` and `TmScreen.HC` compile after
+`Load.HC`; the native host adds a private double buffer and textual HUD.
+World power-up lighting and spectre fuzz remain separate work. See `tools/toom/screen-evidence.json`.
+Weapon overlays add 1,036 comparisons with the unchanged original software
+renderer. They use all 88 renderable weapon/flash states, real Phase2 patches,
+fractional/clipped/reflected placement, lighting and invisibility boundaries,
+and both active overlay layers. Pixel hashes and fuzz position match both
+backends; player bytes, depth and pixel guards remain intact. Level replacement
+retains fuzz phase, and all 429 failure injections still preserve ownership.
+See `tools/toom/overlay-evidence.json`.
 Surface fixtures compare 163,215 frame mappings against the original C cycle
 definitions, then check all 327 scrolling lines and 128,180 sidedefs across
 36 maps. Synthetic cases cover shared sidedefs, signed offset wrap, activation
@@ -424,11 +701,11 @@ changes, missing cycle endpoints and more than 64 scrolling lines. A separate
 432-view fixture compares animated pixels and depth with an independent view
 whose map names are replaced by the expected frames. It also checks changed
 floor/ceiling names, sky transitions, invalid names and context ownership.
-These updates still await connection to the complete simulation clock.
+The single-player tic drives these updates independently of rendering.
 Set `BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web` to run path, math, sliding,
 motion, attack, damage, inventory, impact, weapon, player, blast, sight, sector,
 door, floor, mover, teleport, switch, lighting, sector-effect, line-event, thinker
-or surface
+or surface/clock
 checks using the original TempleOS compiler and file I/O under HEMU.
 The draw check compares wall/plane depth against independently traced map segs
 at eight poses in each of 36 maps, including exact BSP/sky boundary cases.
@@ -448,9 +725,10 @@ HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/preview.mjs
 
 This compiles the current sources in original TempleOS and writes
 `/tmp/toom-E1M1.png`. Set `MAP=E2M3` or `OUT=/path/view.png` as needed. It renders
-the original player-start view and medium-skill map sprites in their initial
-states. It is a static renderer preview, with no actor actions, weapon/HUD or
-player simulation, and must not be presented as a playable game.
+the medium-skill game after 16 real simulation tics, including the raised weapon
+and live actors. The preview uses the same GameNew/GameTick/GameDraw entry points
+as the developing host. It exports one frame and provides no interactive
+window, HUD or sound; it must not be presented as the completed game.
 
 ## Native and HEMU renderer comparison
 
@@ -496,3 +774,82 @@ each backend also compares pixels and depth with explicit expected-frame map
 names. Two matched timing pairs on E1M1 and the 983-sector E4M7 show no measured
 cost from refreshing changed flat names. Those static-scene runs use no active
 surface context, and do not establish animation or complete-game performance.
+
+
+## Native window host under development
+
+After preparing the pinned IWAD, copy this directory and its assets into
+TempleOS and include its `Run.HC` entry from any directory. The entry selects
+its own directory before loading modules and default assets. The host uses
+native held-key state, task messages, `SettingsPush`/`SettingsPop` and a
+`DrawIt` callback. It needs no browser API. This entry remains outside the
+production catalog: sound, level progression/intermission, saves, nightmare
+respawning and remaining world visual effects are unfinished.
+
+Arrows or WASD move/turn; comma/period strafe, Alt modifies turning to strafe,
+Shift runs, Ctrl fires, Space uses, and 1–8 select weapons. P pauses; Esc or
+Shift-Esc exits. Losing focus pauses simulation and requires held keys to be
+released before they act after focus returns. Dead players restart the level
+with Space. A level exit currently displays `LEVEL COMPLETE` without advancing.
+
+Simulation advances in 35 Hz tics, processing at most four before checking
+messages again and drawing. Remaining tics stay pending; this does not claim
+a measured sustained 35 Hz on every machine. The compositor sees only the last
+completed frame while the next 640×400 native CDC is rendered. Paused or
+unfocused windows reuse their last frame until their status changes. The HUD reports
+health, armor, ammo, keys and level counts using TempleOS text drawing.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/play.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/window.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/play-create.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/play-alloc.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm HOST=1 node tools/toom/preview.mjs
+```
+
+Use `BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web` for the four matching
+HEMU checks. They exercise native code through the guest's real compiler and
+APIs. The development host fixture checks held input, focus, pause, two normal
+exits and an exception exit in an actual spawned task. It invokes the registered
+native draw callbacks directly as well as verifying their restoration; this
+is not a browser end-to-end input or screenshot test. Allocation sweeps cover
+application allocations, native file reads and entry into `DCNew`; they do
+not emulate every internal OS allocation failure. The lazy-frame sweep
+protects the prior displayed frame, verifies every texture pin is released,
+retries drawing and returns the task heap/files to baseline after teardown.
+Exact source, asset and backend scopes are in `tools/toom/play-evidence.json`.
+
+
+The package/worker gate installs individual source and asset files, then launches
+`Run.HC` from `C:/Home` using default asset names. It observes the actual native
+HUD/world on one and four production workers, sends physical scan codes, and
+checks pause/repeat/resume, held movement, both exits and fresh relaunch. It
+uses Node workers; browser DOM keyboard routing is a separate boundary.
+
+```sh
+TEMPLEOS_WEB=/path/to/built/TempleOS-Web node tools/toom/worker.test.mjs
+```
+
+Set `CORES=1` or `CORES=4` to select one mode; the default checks both. Raw VGA
+frames, palette metadata and result JSON go to `OUT` (default
+`/tmp/toom-workers`). `worker-evidence.json` records exact package/runtime
+bytes and native companion checks. Real keyboard testing caught a previous
+pause bug: native task messages have already cleared `SCF_NEW_KEY`. Pause now
+tracks key-down/release explicitly, including keys held across focus changes.
+
+
+The full-page gate uses Chromium DOM keyboard events through the site's actual
+keyboard adapter and inspects its displayed canvas. It covers the same native
+package on one/four workers, pause/repeat/resume and held movement, then browser
+capture release, native Escape, relaunch and native Shift-Escape. The first
+Escape while captured releases the browser pointer; refocus before sending an
+Escape to TempleOS. The frozen site must include its built dependencies.
+
+```sh
+TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/browser.test.mjs
+```
+
+`CORES` selects one mode as above; screenshots/results go to `OUT` (default
+`/tmp/toom-browser`). `browser-evidence.json` records the exact site/game
+bytes and observed bounds. These keyboard checks do not qualify mobile
+controls, sound, full-map completion or sustained performance.

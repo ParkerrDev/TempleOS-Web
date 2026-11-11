@@ -7,15 +7,17 @@ class Weapon
 {
   Motion *motion;
   Attack *trace;
-  I64 tic,state_depth;
+  I64 state_depth;
   U0 (*action)(Weapon *weapon,Psprite *sprite,I64 n);
-  U0 (*special)(Actor *source,I64 line);
+  U0 (*special)(Actor *source,I64 line,U8 *context);
+  U8 *special_context;
   U0 (*noise)(Actor *source);
 };
 
 U0 WeaponDel(Weapon *tmpw)
 {
   if (tmpw) {
+    WorldIdle(tmpw->motion->world);
     AttackDel(tmpw->trace); Free(tmpw);
   }
 }
@@ -147,7 +149,7 @@ U0 WeaponReady(Weapon *tmpw,Psprite *sprite)
     }
   } else
     tmpp->attack_down=FALSE;
-  angle=128*tmpw->tic&8191;
+  angle=128*tmpw->motion->world->tic&8191;
   sprite->x=65536+FixedMul(tmpp->bob,data->sine[angle+2048]);
   sprite->y=TM_WEAPON_TOP+FixedMul(tmpp->bob,data->sine[angle&4095]);
 }
@@ -194,7 +196,8 @@ U0 WeaponShot(Weapon *tmpw,Actor *tmpa,I64 angle,I64 range,
 	I64 slope,I64 damage)
 {
   AttackFire(tmpw->trace,tmpa,angle,range,slope);
-  AttackApply(tmpw->motion,tmpw->trace,tmpa,damage,tmpw->special);
+  AttackApply(tmpw->motion,tmpw->trace,tmpa,damage,tmpw->special,
+	tmpw->special_context);
 }
 
 U0 WeaponBullet(Weapon *tmpw,Actor *tmpa,I64 slope,Bool accurate)
@@ -217,7 +220,7 @@ U0 WeaponMelee(Weapon *tmpw,Bool saw)
   angle=tmpa->angle+WorldRandDiff(world)<<18;
   AttackAim(tmpw->trace,tmpa,angle,range); slope=tmpw->trace->slope;
   AttackFire(tmpw->trace,tmpa,angle,range,slope); id=tmpw->trace->target;
-  AttackApply(tmpm,tmpw->trace,tmpa,damage,tmpw->special);
+  AttackApply(tmpm,tmpw->trace,tmpa,damage,tmpw->special,tmpw->special_context);
   if (!(target=WorldActorGet(world,id))) {
     if (saw) WeaponSound(tmpw,TM_SFX_SAWFUL);
     return;
@@ -362,10 +365,16 @@ U0 WeaponAction(Weapon *tmpw,Psprite *sprite,I64 n)
 Weapon *WeaponNew(Motion *tmpm)
 {//The weapon owns its trace and borrows the level's motion context.
   Weapon *tmpw;
+  WorldIdle(tmpm->world);
   if (!tmpm->player || !WorldActorGet(tmpm->world,tmpm->world->player))
     throw('Player');
   tmpw=CAlloc(sizeof(Weapon));
-  tmpw->motion=tmpm; tmpw->trace=AttackNew(tmpm->world);
+  tmpw->motion=tmpm;
+  try {
+    tmpw->trace=AttackNew(tmpm->world);
+  } catch {
+    WeaponDel(tmpw);
+  }
   tmpw->action=&WeaponAction;
   return tmpw;
 }
@@ -373,8 +382,9 @@ Weapon *WeaponNew(Motion *tmpm)
 U0 WeaponStart(Weapon *tmpw)
 {
   Player *tmpp=tmpw->motion->player;
+  I64 i;
   if (!(0<=tmpp->ready_weapon<TM_WEAPON_NUM)) throw('Weapon');
-  MemSet(tmpp->psprite,0,2*sizeof(Psprite));
+  for (i=0;i<2;i++) tmpp->psprite[i].state=0;
   tmpp->pending_weapon=tmpp->ready_weapon;
   WeaponRaise(tmpw);
 }
@@ -391,5 +401,4 @@ U0 WeaponTick(Weapon *tmpw)
       WeaponState(tmpw,i,tmpw->motion->world->data->state[sprite->state].next);
   tmpp->psprite[1].x=tmpp->psprite[0].x;
   tmpp->psprite[1].y=tmpp->psprite[0].y;
-  tmpw->tic++;
 }

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "runtimeSha256": "ba52ac4e02e614d177432899a7411e23b88379992a325cac1fa1cfa1741fe887",
+  "runtimeSha256": "eb63b3f37f567ef4b86556110f779c812ad21e4c82a2f11985abc7074ccf0475",
   "programs": {
     "HolyCraft.HC": {
       "name": "HolyCraft",
@@ -9,7 +9,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "db7f4b0fc84f89373125c8dd274c3d666939dd6ee7272f7db3b5a0d05d86b872"
+      "wasmSha256": "1afaad7f5def704f5f9e641234fbabc96352e97215889b6111462d3fb21e0713"
     },
     "toom": {
       "name": "TOOM",
@@ -27,7 +27,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "3b631dd644e7f61874d86d87263de3f683d0565c9c942be9bd86df6288e3ff3e"
+      "wasmSha256": "22aa2282dfd3676abc73398cadac920d40a35ec70e52ac5b9e28687989b328c9"
     },
     "Volley.HC": {
       "name": "Volley",
@@ -36,7 +36,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "d7aaf39f5163b4ec73db32b906357a788aa12e5c534d3524f2306d05b747fef4"
+      "wasmSha256": "9662beb989d819fc3f314edf7483831d4c222751238a064614ded4aa0ba32803"
     },
     "Snake.HC": {
       "name": "Snake",
@@ -45,7 +45,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "ed0159471f7d2e6a8f9ed89000e73b4cf84a8d9e8fe9103d636c1539a1f07df9"
+      "wasmSha256": "9108eb48b485938909965bc355f8561d24fab51af0fc2778b869bbfd45f21d30"
     },
     "tinker-Varoom": {
       "name": "Varoom",
@@ -162,7 +162,7 @@
       "browserStartup": false,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "e0f12e90d61e597fe2531555df081a1da1f1da187f6eb80dfad53c9269371945"
+      "wasmSha256": "ee2808abe978ef4c9edd1d12c70bb476a467c6c3a53010cf2adf9f06c123062d"
     },
     "tinker-Whap": {
       "name": "Whap",
@@ -450,7 +450,7 @@
       "browserStartup": false,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "error": "<prelude>:81:13: parse error: expected declarator name (near '(')"
+      "error": "<prelude>:86:13: parse error: expected declarator name (near '(')"
     },
     "library-SpyHunt": {
       "name": "SpyHunt",
@@ -468,7 +468,7 @@
       "browserStartup": false,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "error": "C:/Home/Games/TinkerOS/Apps/Sudoku/Sudoku.HC:52: Undefined identifier or untyped call: HashFind"
+      "error": "C:/Home/Games/TinkerOS/Apps/Sudoku/Sudoku.HC:52: undefined symbol 'adam_task'"
     },
     "library-Tetris": {
       "name": "Tetris",
@@ -549,7 +549,7 @@
       "browserStartup": false,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "error": "C:/Home/Games/MarioClone/Wad.HC:134: not an lvalue: Binary"
+      "error": "C:/Home/Games/MarioClone/Wad.HC:487: Undefined identifier or untyped call: StrNCmp"
     },
     "library-MaliciousTestimonies": {
       "name": "Malicious Testimonies",
