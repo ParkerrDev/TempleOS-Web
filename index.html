@@ -1253,6 +1253,14 @@
     const importedDisk = await idb.get("importDisk").catch(() => null);
     if (importedSnap) await idb.del("importSnap");
     if (importedDisk) { await idb.del("importDisk"); window.__importDisk = importedDisk; }   // raw bytes -> worker init
+    // ?disk=<url of a raw or gzipped C: image> boots that disk, ?run=<path> then runs a program from it.
+    const bootParams = new URLSearchParams(location.search);
+    if (bootParams.get("disk")) {
+      const res = await fetch(bootParams.get("disk"));
+      let body = res.body;
+      if (/\.gz$/i.test(bootParams.get("disk"))) body = body.pipeThrough(new DecompressionStream("gzip"));
+      window.__importDisk = await new Response(body).arrayBuffer();
+    }
 
     // Real multi-core is the DEFAULT on desktop (so Talons/Varoom just work when clicked). Reliability
     // nets: present-sync handshake gives consistent frames (fixed the games white-screen), AP faults
@@ -1413,14 +1421,15 @@
       const mod = await WebAssembly.compile(await (await fetch("./build/hemu.wasm", { cache: "no-cache" })).arrayBuffer());
       const { makeDisk, fat32Upload, fat32List } = await import("./engine/qcow2.js");
       let disk = null, gBaseI = 0, guestExec = null;
-      if (window.__importDisk) { try { disk = makeDisk(new Uint8Array(window.__importDisk)); } catch {} window.__importDisk = null; }
+      let freshDisk = false;   // an imported disk: the snapshot's block cache holds the stock disk's sectors
+      if (window.__importDisk) { try { disk = makeDisk(new Uint8Array(window.__importDisk)); freshDisk = true; } catch {} window.__importDisk = null; }
       else loadDisk("./vendor/images/templeos-hd.qcow2.gz").then(d => { disk = d; dbg("C: disk image ready"); }).catch(() => disk = null);
       engineLabel = "1";
       let curBudget = FIXED_B || 1500000, dtMs = 16;
       const host = createHemuHost({
         palette:updatePalette,
         onText: (s) => { if (s && s.indexOf("BADOP") >= 0) dbg("[guest] " + s.trim(), true); }, snd: { tone: (f) => snd(Number(f)) },
-        snapLoad: (base, u8) => { gBaseI = base; u8.set(snap, base); },
+        snapLoad: (base, u8) => { gBaseI = base; u8.set(snap, base); if (freshDisk) invalidate(); },
         diskRead: (lba, count, u8, dst) => { if (disk) disk.readInto(lba, count, u8, dst); },
         diskWrite: (lba, count, u8, src) => { if (disk) disk.writeInto(lba, count, u8, src); },
         present: (addr, w, h, u8) => blit(u8.subarray(addr, addr + w * h), w, h, false, guestExec?.frameStats?.()),
@@ -2275,6 +2284,14 @@ I64 GodDoodleGen(I64 strokes)
         return osRequest({cmd:"osWrite",name,path:"C:/Home/"+name,run:!!run,bytes},[bytes]);
       };
       window.__launchInOS = (opts) => osRequest({cmd:"osLaunch",...opts});
+      const runPath = new URLSearchParams(location.search).get("run");
+      if (runPath) (async () => {   // retry until the guest's prompt accepts it
+        for (let i = 0; i < 90; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const res = await window.__launchInOS({path: runPath, name: runPath.split("/").pop().replace(/\..*$/, ""), focus: true});
+          if (res.ok) return;
+        }
+      })();
 
     }
 

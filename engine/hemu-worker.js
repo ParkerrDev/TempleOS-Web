@@ -216,7 +216,8 @@ async function boot({ gz, wasmUrl, fixedB, diskBytes, smp }) {
   postMessage({ cmd: "progress", text: "decompressing snapshot (→ 384 MB)…", pct: 60 });
   snap = await gunzipInto(gz, 402653184);
   gz = null;                                   // free the 10 MB clone - boot() never returns
-  if (diskBytes) { try { disk = makeDisk(new Uint8Array(diskBytes)); } catch (e) { console.warn("imported disk failed:", e); } }
+  let freshDisk = false;                       // an imported disk: the snapshot's block cache holds the stock disk's sectors
+  if (diskBytes) { try { disk = makeDisk(new Uint8Array(diskBytes)); freshDisk = true; } catch (e) { console.warn("imported disk failed:", e); } }
   postMessage({ cmd: "progress", text: "starting hemu core (HolyC → WASM)…", pct: 88 });
   const mod = await WebAssembly.compile(await (await fetch(wasmUrl, { cache: "no-cache" })).arrayBuffer());
 
@@ -224,7 +225,7 @@ async function boot({ gz, wasmUrl, fixedB, diskBytes, smp }) {
     palette:(index,rgb)=>postMessage({cmd:"palette",index,rgb}),
     onText: (s) => { if (s && s.indexOf("BADOP") >= 0) console.log("[hemu]", s.trim()); },
     snd: { tone: (f) => postMessage({ cmd: "snd", f: Number(f) }) },   // AudioContext lives on the main thread
-    snapLoad: (base, u8) => { gBase = base; u8.set(snap, base); },   // capture gBase for the JIT
+    snapLoad: (base, u8) => { gBase = base; u8.set(snap, base); if (freshDisk) invalidateGuestCache(); },   // capture gBase for the JIT; drop stale cached sectors
     diskRead: (lba, count, u8, dst) => { if (disk) disk.readInto(lba, count, u8, dst); },   // ATA -> real C: sectors
     diskWrite: (lba, count, u8, src) => { if (disk) disk.writeInto(lba, count, u8, src); },  // ATA writes -> in-session overlay
     present: (addr, w, h, u8) => {
