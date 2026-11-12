@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import {HemuBoot,ReadyWait,Sleep} from "./WorkerHost.mjs";
+import {HemuBoot,ReadyWait,FramesWait,Sleep} from "./WorkerHost.mjs";
 
 const h=await HemuBoot({smp:0,rate:30,keep_buf:true});
 try {
   await ReadyWait(h,20000);
-  h.ack=false;await Sleep(150);
+  h.ack=false;await FramesWait(h,2,10000);
   const n=h.nframes,hash=h.last.hash;
   await Sleep(1200);
   assert.equal(h.nframes,n,"presentation stops at the two-frame flow-control limit");
