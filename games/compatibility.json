@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "runtimeSha256": "eb63b3f37f567ef4b86556110f779c812ad21e4c82a2f11985abc7074ccf0475",
+  "runtimeSha256": "c2795bf5331a3e9e668051675c46d1ac2d534d5a0189ee1d3e79b55e16afda48",
   "programs": {
     "HolyCraft.HC": {
       "name": "HolyCraft",
@@ -9,7 +9,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "1afaad7f5def704f5f9e641234fbabc96352e97215889b6111462d3fb21e0713"
+      "wasmSha256": "1d0bd553e1449b4ddf3a8425be6c40806cad805c141e7fddeccb217dea90d54c"
     },
     "toom": {
       "name": "TOOM",
@@ -27,7 +27,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "22aa2282dfd3676abc73398cadac920d40a35ec70e52ac5b9e28687989b328c9"
+      "wasmSha256": "49b75bdafcdee4d10ac4917d9e212d7a657e4ed2b8d3710349a5ba5a032cf53e"
     },
     "Volley.HC": {
       "name": "Volley",
@@ -36,7 +36,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "9662beb989d819fc3f314edf7483831d4c222751238a064614ded4aa0ba32803"
+      "wasmSha256": "6f4265f98ed7eaa6ce76be7adb11b1d537e19b75a1a634613e16d21b6585eb3e"
     },
     "Snake.HC": {
       "name": "Snake",
@@ -45,7 +45,7 @@
       "browserStartup": true,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "9108eb48b485938909965bc355f8561d24fab51af0fc2778b869bbfd45f21d30"
+      "wasmSha256": "ce8573399633d496d821f81f9258d6d15473ea040365e94a71cdcf3b131d872b"
     },
     "tinker-Varoom": {
       "name": "Varoom",
@@ -162,7 +162,7 @@
       "browserStartup": false,
       "gameplay": "unverified",
       "templeos": "unverified",
-      "wasmSha256": "ee2808abe978ef4c9edd1d12c70bb476a467c6c3a53010cf2adf9f06c123062d"
+      "wasmSha256": "115d1543caf84274c2635aafae4cc939866c9bae4642f919974c2bef357f08a6"
     },
     "tinker-Whap": {
       "name": "Whap",

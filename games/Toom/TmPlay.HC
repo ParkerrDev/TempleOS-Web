@@ -1,15 +1,25 @@
 #define TMf_PLAY_BUSY  0
 #define TMf_PLAY_FRAME 1
 #define TM_PLAY_HEIGHT 400
+#define TM_PLAY_LEVEL  0
+#define TM_PLAY_STATS  1
+#define TM_PLAY_FINALE 2
 
 class Play
 {
   Game *game;
+  Audio *audio;
+  Story *story;
+  Intermission result;
+  Finale finale;
+  Cast cast;
+  FinaleGr *final_gr;
+  SoundScene sound;
   CDC *front,*back;
   CTask *task;
   Controls controls;
-  I64 flags,blocked,frames;
-  Bool focused,paused,pause_down,quit;
+  I64 flags,blocked,frames,stage,cast_buttons;
+  Bool focused,paused,pause_down,quit,did_secret;
 };
 
 U8 *tm_weapon_names[TM_WEAPON_NUM]={
@@ -66,12 +76,79 @@ U0 PlayHUD(Play *tmpp,CDC *dc)
 	"ARROWS/WASD MOVE  CTRL FIRE  SPACE USE  P PAUSE  ESC EXIT");
 }
 
+U0 PlayTitle(Play *tmpp,CDC *dc,I64 map_num,I64 y)
+{
+  Intermission *tmpi=&tmpp->result;
+  U8 *st=tmpp->story->name[StoryMap(tmpi->episode,map_num,tmpi->commercial)],
+	name[16];
+  if (!st) {
+    if (tmpi->commercial) StrPrint(name,"MAP%02d",map_num);
+    else StrPrint(name,"E%dM%d",tmpi->episode,map_num);
+    st=name;
+  }
+  GrPrint(dc,MaxI64(8,(640-StrLen(st)*FONT_WIDTH)/2),y,"%s",st);
+}
+
+U0 PlayResultDraw(Play *tmpp,CDC *dc)
+{//Native text presents the verified counters; map artwork is not loaded here.
+  Intermission *tmpi=&tmpp->result;
+  dc->color=BLACK; GrRect(dc,0,0,640,TM_PLAY_HEIGHT);
+  dc->color=YELLOW;
+  if (tmpi->phase!=TM_IM_STATS) {
+    GrPrint(dc,288,112,"ENTERING");
+    PlayTitle(tmpp,dc,tmpi->next,144);
+  } else {
+    PlayTitle(tmpp,dc,tmpi->map_num,32); GrPrint(dc,288,56,"FINISHED");
+    dc->color=WHITE;
+    GrPrint(dc,144,112,"KILLS"); GrPrint(dc,144,152,"ITEMS");
+    GrPrint(dc,144,192,"SECRETS"); GrPrint(dc,144,248,"TIME");
+    if (tmpi->shown_kills>=0) GrPrint(dc,456,112,"%3d%%",tmpi->shown_kills);
+    if (tmpi->shown_items>=0) GrPrint(dc,456,152,"%3d%%",tmpi->shown_items);
+    if (tmpi->shown_secrets>=0)
+      GrPrint(dc,456,192,"%3d%%",tmpi->shown_secrets);
+    if (tmpi->shown_time>=0)
+      GrPrint(dc,448,248,"%d:%02d",tmpi->shown_time/60,
+	    tmpi->shown_time%60);
+    if (tmpi->commercial || tmpi->episode<4) {
+      GrPrint(dc,144,288,"PAR");
+      if (tmpi->shown_par>=0)
+	GrPrint(dc,448,288,"%d:%02d",tmpi->shown_par/60,tmpi->shown_par%60);
+    }
+    dc->color=LTGRAY;
+    GrPrint(dc,176,368,"CTRL/SPACE CONTINUE  ESC EXIT");
+  }
+  if (tmpp->paused || !tmpp->focused) {
+    dc->color=YELLOW; GrPrint(dc,8,384,"PAUSED");
+  }
+}
+
+U0 PlayFinaleDraw(Play *tmpp,CDC *dc)
+{
+  FinaleGr *tmpg=tmpp->final_gr;
+  if (!tmpg) {
+    tmpg=FinaleGrNew(tmpp->game->wad,&tmpp->finale);
+    tmpg->sound=tmpp->result.sound; tmpg->context=tmpp;
+    tmpp->final_gr=tmpg;
+  }
+  if (tmpp->finale.stage==TM_FINAL_CAST)
+    CastGrDraw(tmpg,&tmpp->cast,tmpp->game->sprites,tmpp->story);
+  else FinaleGrDraw(tmpg,&tmpp->finale);
+  FinaleGrBlot(tmpg,dc);
+  if (tmpp->paused || !tmpp->focused) {
+    dc->color=YELLOW; GrPrint(dc,8,384,"PAUSED");
+  }
+}
+
 U0 PlayFrame(Play *tmpp)
 {//The compositor keeps the completed front buffer while the next frame draws.
   CDC *dc;
   PlayEnter(tmpp);
   try {
-    GameDraw(tmpp->game,tmpp->back); PlayHUD(tmpp,tmpp->back);
+    if (tmpp->stage==TM_PLAY_LEVEL) {
+      GameDraw(tmpp->game,tmpp->back); PlayHUD(tmpp,tmpp->back);
+    } else if (tmpp->stage==TM_PLAY_FINALE)
+      PlayFinaleDraw(tmpp,tmpp->back);
+    else PlayResultDraw(tmpp,tmpp->back);
     while (LBts(&tmpp->flags,TMf_PLAY_FRAME)) Yield;
     dc=tmpp->front; tmpp->front=tmpp->back; tmpp->back=dc;
     tmpp->frames++;
@@ -93,6 +170,117 @@ U0 PlayBlot(Play *tmpp,CDC *dc,I64 x=0,I64 y=0)
   LBtr(&tmpp->flags,TMf_PLAY_FRAME);
 }
 
+U0 PlayActorSnd(Actor *actor,I64 n)
+{
+  Play *tmpp=Fs->user_data;
+  World *world;
+  if (!tmpp || tmpp->task!=Fs || !tmpp->game->level) throw('Owner');
+  world=tmpp->game->level->world;
+  if (actor) {
+    if (actor->world!=world || WorldActorGet(world,actor->id)!=actor)
+      throw('Actor');
+    SoundSceneStart(&tmpp->sound,1,actor->id,n);
+  } else SoundSceneStart(&tmpp->sound,0,0,n);
+}
+
+U0 PlaySectorSnd(I64 sector,I64 n)
+{
+  Play *tmpp=Fs->user_data;
+  if (!tmpp || tmpp->task!=Fs) throw('Owner');
+  SoundSceneStart(&tmpp->sound,2,sector,n);
+}
+
+U0 PlaySndBind(Play *tmpp)
+{
+  Level *level=SoundSceneSync(&tmpp->sound);
+  if (level && tmpp->task) {
+    level->motion->sound=&PlayActorSnd;
+    level->sectors->sound=&PlaySectorSnd;
+  }
+}
+
+U0 PlayResultSnd(I64 n,U8 *context)
+{
+  Play *tmpp=context;
+  AudioStart(tmpp->audio,0,0,n);
+}
+
+U0 PlayFinaleStart(Play *tmpp)
+{
+  FinaleStart(&tmpp->finale,tmpp->story,&tmpp->result);
+  FinaleGrDel(tmpp->final_gr); tmpp->final_gr=NULL;
+  MemSet(&tmpp->cast,0,sizeof(Cast)); tmpp->cast_buttons=0;
+  AudioStop(tmpp->audio);
+  tmpp->stage=TM_PLAY_FINALE;
+}
+
+U0 PlayFinish(Play *tmpp)
+{
+  Level *level=tmpp->game->level;
+  Intermission result;
+  I64 n=StoryMap(level->episode,level->map_num,tmpp->game->commercial);
+  IntermissionStart(&result,tmpp->game,tmpp->story->par[n],tmpp->did_secret);
+  GameFinish(tmpp->game); AudioStop(tmpp->audio);
+  MemCpy(&tmpp->result,&result,sizeof(Intermission));
+  tmpp->result.sound=&PlayResultSnd; tmpp->result.context=tmpp;
+  tmpp->did_secret=result.did_secret;
+  tmpp->stage=TM_PLAY_STATS;
+  if (!result.next) PlayFinaleStart(tmpp);
+}
+
+U0 PlayNext(Play *tmpp,I64 keys)
+{//A failed candidate leaves the completed old level and result intact.
+  Intermission *tmpi=&tmpp->result;
+  if (tmpi->finale && tmpp->stage!=TM_PLAY_FINALE) PlayFinaleStart(tmpp);
+  else {
+    AudioStop(tmpp->audio);
+    GameLoad(tmpp->game,tmpi->episode,tmpi->next);
+    PlaySndBind(tmpp);
+    FinaleGrDel(tmpp->final_gr); tmpp->final_gr=NULL;
+    tmpp->stage=TM_PLAY_LEVEL;
+    ControlsInit(&tmpp->controls); tmpp->blocked=keys;
+  }
+}
+
+U0 PlayFinaleTick(Play *tmpp,I64 keys)
+{//Only buttons held at cast entry survive the cast key-event consumer.
+  I64 buttons=tmpp->controls.buttons,events;
+  if (tmpp->finale.stage==TM_FINAL_CAST) {
+    tmpp->cast_buttons&=buttons; buttons=tmpp->cast_buttons;
+  }
+  events=FinaleTick(&tmpp->finale,buttons);
+  if (events&TM_FINALF_CAST) {
+    CastStart(&tmpp->cast,tmpp->game->data,&PlayResultSnd,tmpp);
+    tmpp->cast_buttons=buttons;
+  }
+  if (tmpp->finale.stage==TM_FINAL_CAST) CastTick(&tmpp->cast);
+  if (tmpp->finale.done) PlayNext(tmpp,keys);
+}
+
+U0 PlaySndOff(Play *tmpp)
+{
+  Level *level=tmpp->game->level;
+  if (level) {
+    if (level->motion->sound==&PlayActorSnd) level->motion->sound=NULL;
+    if (level->sectors->sound==&PlaySectorSnd) level->sectors->sound=NULL;
+  }
+  AudioStop(tmpp->audio);
+  while (!SpeakerStop(&tmpp->audio->speaker)) Sleep(1);
+}
+
+U0 PlaySongTask(Play *tmpp)
+{//Focus is checked by the song owner even during a long private frame.
+  Audio *audio=tmpp->audio;
+  Bool paused;
+  Fs->task_end_cb=&SpeakerTaskEnd;
+  while (TRUE) {
+    paused=tmpp->paused || !tmpp->task || sys_focus_task!=tmpp->task;
+    if (audio->paused!=paused || audio->speaker.paused!=paused)
+      AudioPause(audio,paused);
+    SleepUntil(SpeakerTick(&audio->speaker,cnts.jiffies));
+  }
+}
+
 U0 PlayTick(Play *tmpp,I64 keys,Bool focused)
 {//A newly focused or restarted window waits for held keys to be released.
   Controls *input=&tmpp->controls;
@@ -101,15 +289,30 @@ U0 PlayTick(Play *tmpp,I64 keys,Bool focused)
   try {
     if (!focused || !tmpp->focused) tmpp->blocked=keys;
     tmpp->focused=focused;
+    AudioPause(tmpp->audio,tmpp->paused || !focused);
     tmpp->blocked&=keys;
     if (!focused) keys=0;
     ControlsCmd(input,keys&~tmpp->blocked);
-    GameTick(tmpp->game,input->forward,input->side,input->turn,input->buttons,
-	  input->weapon,tmpp->paused || !focused);
-    level=tmpp->game->level;
-    if (level->player.reborn) {
-      GameLoad(tmpp->game,level->episode,level->map_num,TRUE);
-      ControlsInit(input); tmpp->blocked=keys;
+    if (tmpp->stage==TM_PLAY_LEVEL) {
+      GameTick(tmpp->game,input->forward,input->side,input->turn,
+	    input->buttons,input->weapon,tmpp->paused || !focused);
+      SoundSceneUpdate(&tmpp->sound);
+      level=tmpp->game->level;
+      if (level->world->exit_rqst) PlayFinish(tmpp);
+      else if (level->player.reborn) {
+	AudioStop(tmpp->audio);
+	GameLoad(tmpp->game,level->episode,level->map_num,TRUE);
+	PlaySndBind(tmpp);
+	ControlsInit(input); tmpp->blocked=keys;
+      }
+    } else {
+      GameTick(tmpp->game,,,,,,TRUE);
+      AudioUpdate(tmpp->audio);
+      if (tmpp->stage==TM_PLAY_STATS && !tmpp->paused && focused) {
+	IntermissionTick(&tmpp->result,input->buttons);
+	if (tmpp->result.phase==TM_IM_DONE) PlayNext(tmpp,keys);
+      } else if (tmpp->stage==TM_PLAY_FINALE && !tmpp->paused && focused)
+	PlayFinaleTick(tmpp,keys);
     }
   } catch {
     PlayLeave(tmpp);
@@ -123,7 +326,8 @@ U0 PlayDel(Play *tmpp)
     PlayEnter(tmpp);
     try {
       if (tmpp->task) throw('Active');
-      GameDel(tmpp->game);
+      AudioDel(tmpp->audio); FinaleGrDel(tmpp->final_gr);
+      StoryDel(tmpp->story); GameDel(tmpp->game);
       DCDel(tmpp->front); DCDel(tmpp->back);
     } catch {
       PlayLeave(tmpp);
@@ -138,7 +342,10 @@ Play *PlayNew(U8 *wad_name,U8 *data_name="TMDATA.BIN",I64 skill=2,
   Play *tmpp=CAlloc(sizeof(Play));
   try {
     tmpp->game=GameNew(wad_name,data_name,skill,fast);
+    tmpp->story=StoryNew(tmpp->game->wad);
     GameLoad(tmpp->game);
+    tmpp->audio=AudioNew(tmpp->game->wad,tmpp->game->data);
+    SoundSceneInit(&tmpp->sound,tmpp->audio,tmpp->game);
     ControlsInit(&tmpp->controls);
     tmpp->front=DCNew(TM_VIEW_WIDTH*2,TM_PLAY_HEIGHT);
     tmpp->back=DCNew(TM_VIEW_WIDTH*2,TM_PLAY_HEIGHT);
@@ -172,8 +379,13 @@ Bool PlayKey(Play *tmpp,I64 ch,I64 sc)
   }
   if ((ch=='p' || ch=='P') && !tmpp->pause_down) {
     tmpp->pause_down=TRUE; tmpp->paused=!tmpp->paused;
+    AudioPause(tmpp->audio,tmpp->paused || !tmpp->focused);
     return TRUE;
   }
+  if (tmpp->stage==TM_PLAY_FINALE && tmpp->finale.stage==TM_FINAL_CAST &&
+	tmpp->focused && (!tmpp->task || sys_focus_task==tmpp->task) &&
+	!tmpp->paused && ch!='p' && ch!='P')
+    return CastKey(&tmpp->cast,TRUE);
   return FALSE;
 }
 
@@ -187,12 +399,14 @@ U0 PlayDrawIt(CTask *task,CDC *dc)
 
 U0 PlayRestore(Play *tmpp,I64 user_data,CTaskSettings *settings)
 {//Drain the old draw callback before changing the task's private pointer.
+  PlaySndOff(tmpp);
   if (settings) {
     Fs->draw_it=NULL; Refresh(,TRUE);
     Fs->user_data=user_data;
   }
   tmpp->task=NULL;
   if (settings) SettingsPop;
+  tmpp->audio->task=NULL;
 }
 
 U0 PlayRun(Play *tmpp)
@@ -214,6 +428,10 @@ U0 PlayRun(Play *tmpp)
     settings=SettingsPush;
     Fs->draw_it=NULL; Refresh(,TRUE);
     Fs->user_data=tmpp;
+    AudioPause(tmpp->audio,TRUE);
+    PlaySndBind(tmpp);
+    tmpp->audio->task=Fs;
+    Fs->song_task=Spawn(&PlaySongTask,tmpp,"TOOM sound",,Fs);
     AutoComplete; WinBorder; WinMax;
     DocCursor; DocClear;
     Fs->win_inhibit=WIG_TASK_DFT-WIF_SELF_FOCUS-WIF_SELF_BORDER;

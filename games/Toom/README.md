@@ -9,6 +9,8 @@ The implemented foundation uses native V5.03 file and memory APIs:
 - A validated IWAD directory and bounded byte-range reads. Startup does not
   assemble, rewrite or read the entire WAD. Reads split the first FAT cluster
   before bulk access to avoid the native CFile cached-cluster edge case.
+  Each byte range owns one native drive transaction, avoiding a pair of task
+  yields for every cluster while preserving nested ownership and error cleanup.
 - All original map records, BSP point queries, blockmap validation and explicit
   per-level ownership. Invalid indices, cycles and truncated records are
   rejected before use. Self-referencing sectors and absent back sides found in
@@ -190,7 +192,8 @@ The implemented foundation uses native V5.03 file and memory APIs:
 - Weapon and flash overlays run their canonical state clocks at 35 Hz. All
   22 weapon actions connect firing, melee, projectiles, ammo, sounds and light
   requests. Weapon changes wait for the animation; refiring follows each
-  weapon's state sequence. Drawing and audio playback remain separate work.
+  weapon's state sequence. The native host draws their overlays and routes
+  sound requests to the PC speaker.
 
 - Player commands apply fixed-tic turning and ground thrust, use-button edges,
   weapon selection, view bob/step recovery, timed powers and death/respawn state.
@@ -241,9 +244,9 @@ The implemented foundation uses native V5.03 file and memory APIs:
   lower endpoint and can retry after returning to it; they cannot stall forever
   by decrementing an already-zero wait count.
 
-Fuzz effects, the full simulation loop, actor actions, HUD,
-audio, saves and episode/intermission progression are still being implemented.
-There is deliberately no game launcher or advertised compatibility result yet.
+Fuzz effects, saves, nightmare respawning and complete finale presentation
+remain unfinished. Sustained rendering/audio performance is not yet qualified,
+and the development entry is not in the production catalog.
 
 ## Assets
 
@@ -783,14 +786,19 @@ TempleOS and include its `Run.HC` entry from any directory. The entry selects
 its own directory before loading modules and default assets. The host uses
 native held-key state, task messages, `SettingsPush`/`SettingsPop` and a
 `DrawIt` callback. It needs no browser API. This entry remains outside the
-production catalog: sound, level progression/intermission, saves, nightmare
-respawning and remaining world visual effects are unfinished.
+production catalog: intermission artwork/music, saves, nightmare respawning
+and remaining world visual effects are unfinished; rendering/audio performance
+also needs further work.
 
 Arrows or WASD move/turn; comma/period strafe, Alt modifies turning to strafe,
 Shift runs, Ctrl fires, Space uses, and 1–8 select weapons. P pauses; Esc or
 Shift-Esc exits. Losing focus pauses simulation and requires held keys to be
 released before they act after focus returns. Dead players restart the level
-with Space. A level exit currently displays `LEVEL COMPLETE` without advancing.
+with Space. Ordinary exits show native statistics, then load the next map.
+Ctrl or Space skips the current results stage. Episode endings reveal authored
+text and show their artwork. Commercial story stops continue to the next map
+after Ctrl/Space; MAP30 enters the cast instead. A new key press during the cast
+starts the displayed actor's death animation. P and Esc retain their host roles.
 
 Simulation advances in 35 Hz tics, processing at most four before checking
 messages again and drawing. Remaining tics stay pending; this does not claim
@@ -823,17 +831,19 @@ Exact source, asset and backend scopes are in `tools/toom/play-evidence.json`.
 The package/worker gate installs individual source and asset files, then launches
 `Run.HC` from `C:/Home` using default asset names. It observes the actual native
 HUD/world on one and four production workers, sends physical scan codes, and
-checks pause/repeat/resume, held movement, both exits and fresh relaunch. It
-uses Node workers; browser DOM keyboard routing is a separate boundary.
+checks firing and speaker silence, pause/repeat/resume, held movement, both
+exits and fresh relaunch. It uses Node workers; browser DOM keyboard routing is a separate boundary.
 
 ```sh
 TEMPLEOS_WEB=/path/to/built/TempleOS-Web node tools/toom/worker.test.mjs
 ```
 
-Set `CORES=1` or `CORES=4` to select one mode; the default checks both. Raw VGA
+Set `CORES=1` or `CORES=4` to select one mode; the default checks both.
+`READY_ONLY=1 CORES=1` records cold-readiness diagnostics and skips the
+functional checks; it is not a qualification run. Raw VGA
 frames, palette metadata and result JSON go to `OUT` (default
-`/tmp/toom-workers`). `worker-evidence.json` records exact package/runtime
-bytes and native companion checks. Real keyboard testing caught a previous
+`/tmp/toom-workers`). `worker-evidence.json` records the earlier input-only
+checkpoint; `play-audio-evidence.json` records the current audio binding. Real keyboard testing caught a previous
 pause bug: native task messages have already cleared `SCF_NEW_KEY`. Pause now
 tracks key-down/release explicitly, including keys held across focus changes.
 
@@ -851,5 +861,325 @@ TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/browser.test.mjs
 
 `CORES` selects one mode as above; screenshots/results go to `OUT` (default
 `/tmp/toom-browser`). `browser-evidence.json` records the exact site/game
-bytes and observed bounds. These keyboard checks do not qualify mobile
-controls, sound, full-map completion or sustained performance.
+bytes and observed bounds for the earlier input-only checkpoint. The current
+audio results are in `play-audio-evidence.json`. Neither qualifies mobile
+controls, full-map completion or sustained performance.
+
+
+## Native PC-speaker audio
+
+The interactive `Play` host owns a lazy sound bank and a Settings-owned song
+task. Actor generation handles and sector indices select the original eight
+logical channels; the PC speaker plays the selected original `DP` stream.
+Native focus loss and P pause freeze playback and silence the PIT gate.
+Normal exit, renderer failure and failed song creation restore the previous
+song owner. Teardown detaches level callbacks before freeing any borrowed clip.
+No browser game or audio logic replaces these HolyC paths.
+
+The decoder checks the type/count header and uses the original 128 timer
+periods. The bank reads each sound at most once, preserves disabled/missing
+sound behavior and never rewrites the IWAD. The channel and distance rules
+come from the released engine. Sector sound origins use the original bounding
+box midpoint; actor origins are generation-checked so a reused slot cannot
+inherit an old sound. Level replacement drops old logical channels.
+
+| Check | Scope | Evidence |
+| --- | --- | --- |
+| `sound.test.mjs` | Both official sound sets, all tone bytes and malformed streams against pinned original C | `sound-evidence.json` |
+| `speaker.test.mjs`, `speaker-task.test.mjs` | 1,000 clock cases and real PIT/task ownership, pause, mute and cleanup | `speaker-evidence.json` |
+| `sound-bank.test.mjs` | 218 real-WAD lookups and 24 allocation/read/format failures | `sound-bank-evidence.json` |
+| `audio.test.mjs` | 768 channel cases and 720 distance cases against original C | `audio-evidence.json` |
+| `audio-live.test.mjs` | 108 synthetic effect cases and ten ownership/failure cases | `audio-live-evidence.json` |
+| `sound-scene.test.mjs` | 24,879 sector origins across 68 maps and 39 world/level lifecycle cases | `sound-scene-evidence.json` |
+| `play-audio.test.mjs` | Actual native host, both exits, focus/pause, renderer fault, two constructor failures and failed song creation | `play-audio-evidence.json` |
+
+Run native component checks with `HOLYC_WASM=/path/to/HolyC-wasm node
+tools/toom/<check>`. The first six also support `BACKEND=hemu
+TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web`. The Play audio check uses the
+original TempleOS oracle. Its window case uses a long synthetic clip to
+exercise silence/restoration independently of a short real effect ending.
+The decoder/metadata proofs retain their original GPL notices and hashes;
+Freedoom asset licensing remains separate. The unreleased DMX library is not used.
+
+The package and Chromium checks above use real DP pistol data, physical scan
+codes/DOM keys, actual native ports and the site's audio output. They wait for
+the native weapon-ready state before firing and record readiness latency
+separately. The first displayed frame can precede several seconds of slow
+cold simulation/rendering on HEMU; this is an unresolved performance issue.
+HEMU 0eff35b supplies the native port 0x61 gate readback required by this host;
+earlier component evidence explicitly records the older missing-readback limit.
+
+Audio scheduling and audible cadence remain distinct. The native song task
+uses absolute 140 Hz jiffy deadlines, so a delayed task skips expired samples.
+The unchanged-render diagnostic delivered all 420 samples in original
+TempleOS, while earlier frozen HEMU workers delivered only 140/420 on one core
+and 125/420 on four cores under load. A private cooperative-yield experiment
+improved those counts but did not establish zero rendering cost and remains
+unadopted. `speaker-render-evidence.json` retains those exact historical inputs;
+`speaker-render.test.mjs` and `speaker-worker.test.mjs` rerun the diagnostic.
+`GAME_DIR`/`YIELD_MS` select a private candidate; `speaker-timing.test.mjs`
+compares it with the current source in fresh native tasks.
+
+The site's worker sends frequency messages without guest event timestamps.
+Nonzero browser PCM plus pause/exit silence proves audible delivery and
+lifecycle, not correct 140 Hz spacing. No complete-game or sustained-performance
+qualification is implied by the current audio host.
+
+
+## WAD range ownership
+
+`wad-lock.test.mjs` checks a native FAT file with seven fragmented links,
+byte guards, caller-owned locks and all 16 injected read-failure paths. Both
+original TempleOS and frozen HEMU pass its 26 cases. The existing independent
+Freedoom byte corpus also passes 1,578 reads across 526 ranges. Commands:
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/wad-lock.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/wad-lock.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/io.test.mjs
+```
+
+`wad-lock-evidence.json` records the exact native source and runtime. A drive
+lock covers one requested range, not decoding or a complete level load. The
+native unlock/yield semantics and the on-disk WAD remain unchanged.
+
+## Level progression under development
+
+`TmIntermission.HC` snapshots completed-level percentages/time, chooses the
+normal or secret next map, and advances the original single-player statistics
+count-up, input-edge skips, next-location delay and ten-tic completion wait.
+It is connected to `Load`/`Run`. Native text presents the counters and authored
+map names; normal and secret routes replace the level through the same guarded
+owner used by restart. Health, armor, ammunition and weapons carry forward;
+keys, temporary powers and level-local visual effects are cleared.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/route.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/intermission.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/route.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/intermission.test.mjs
+```
+
+The native and HEMU checks compare 212 routing/history cases and 92,160
+intermission state/input/sound-effect steps with unchanged released C
+functions. They include zero totals, fractional/over-100% counts, time/par
+counting, held attack/use keys, fast skips and natural countdowns. Thirty-six
+invalid map/secret routes are rejected. `intermission-evidence.json` records
+the exact component scope. The host proof below adds authored metadata,
+native presentation and next-level ownership. Intermission artwork and music
+remain unfinished.
+
+The original episode-four par lookup reads beyond its array. The routing
+oracle provides a safe dummy row because par time is outside that comparison;
+the native component accepts an explicit par value, defaulting to zero. It
+does not reproduce undefined memory access. Official Freedoom Phase 2 uses
+secret exits only on MAP15 and MAP31; other commercial secret routes are
+rejected instead of reusing a stale target.
+
+
+`TmStory.HC` reads the small authored DEHACKED text lump into one owned buffer.
+It retains level/cast names, ending text/background names and par times for both
+Freedoom phases. The native/frozen-HEMU `story.test.mjs` checks 27 cases, 296
+strings, ten malformed inputs and four allocation/read failures against
+unchanged pinned Chocolate Doom text-reader functions. Exact evidence and
+limits are in `story-evidence.json`. The host uses these titles and pars and
+shows authored ending text at the supported finale boundaries.
+
+`progress.test.mjs` checks actual authored exit actions, inventory carry,
+held-key/focus/pause behavior, E1M2's first native frame, a failed replacement
+with retry, E1M3's secret route through E1M9 and its E1M4 return, and the E1M8
+endpoint. Original TempleOS and frozen HEMU agree on eight cases and the exact
+statistics image hash. The complete constructor sweep also passes all 1,022
+injected failure points.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/progress.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/progress.test.mjs
+PROGRESSION=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/worker.test.mjs
+PROGRESSION=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/browser.test.mjs
+```
+
+The last two commands use the actual package on one and four workers. A native
+owner-task fixture activates an authored exit; physical scan codes or Chromium
+DOM keys then advance statistics and the next-location screen. Both require a
+published E1M2 world/HUD frame before testing exits, sound cleanup and relaunch.
+This verifies the transition boundary, not a player walkthrough of every map.
+The native text screen is intentionally not described as original intermission
+artwork. Exact input, source and runtime evidence is in `progress-evidence.json`.
+
+The initial live gate exposed per-cluster disk unlock/yield overhead while
+loading the map and its first visible textures. `progress-before.json` retains
+the native stack samples. One native drive transaction per requested WAD range
+resolved the bounded transition gate without changing the renderer, disk format
+or loading the whole IWAD. Cold-start and sustained performance still require
+separate uncontended measurements.
+
+`TmFinale.HC` supplies the finale timeline used by the native host.
+It borrows authored story metadata and implements text reveal timing, episode
+art timing, commercial continuation and cast-start requests. Original TempleOS
+and frozen HEMU match 180,000 steps from unchanged released `F_StartFinale`
+and `F_Ticker` routines across 120 scenarios, with 64 invalid endpoints rejected
+before changing the prior state. `finale-evidence.json` records the scope.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/finale.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/finale.test.mjs
+```
+
+This component reports transitions; the host connects artwork and cast
+animation separately. Music playback remains unfinished.
+
+`TmFinaleGr.HC` adds the authored finale font/backgrounds, episode artwork and
+the episode-three scroll/END sequence as a second component. It
+loads one flat and a private indexed frame, then decodes glyphs and artwork
+on demand. Original TempleOS and frozen HEMU match every pixel in 154 scenes
+(9,856,000 pixels) from the original C renderer, using both official Freedoom
+phases. Native CDC palette output and untouched padding are checked separately.
+The cleanup fixture passes 181 allocation/read failures plus cached-image and
+sound-callback retry cases. Exact evidence is in `finale-gr-evidence.json`.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/finale-gr.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/finale-alloc.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/finale-gr.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/finale-alloc.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm EPISODE=3 STAGE=1 TIC=1210 node tools/toom/finale-preview.mjs
+```
+
+The preview command exports an actual native frame. `EPISODE=1 STAGE=0
+TIC=3000` shows the completed first-episode text. `Load` includes the finale
+components and `Play` publishes their completed frames through its existing
+front/back CDC ownership boundary.
+
+`TmCast.HC` supplies the separate ending cast state machine. It borrows the
+verified data records and advances animation without spawning actors or running
+world actions. Original TempleOS and frozen HEMU match 102 scenarios, 153,000
+tics and 4,307 sound events from the unchanged released cast routines. Key-up,
+repeat death presses, attack selection, actor wrap and callback-visible ordering
+are covered; an absent sound callback produces the same animation. Exact
+evidence is in `cast-evidence.json`.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/cast.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/cast.test.mjs
+```
+
+Cast artwork and authored names have their own proof below. The component
+evidence remains distinct from the live host input/lifecycle checks.
+
+`TmCastGr.HC` draws the commercial ending's authored BOSSBACK, cast names and
+front-facing sprites. The native and frozen-HEMU image gate directly compares
+259 scenes (16,576,000 pixels) with the released C renderer: every distinct
+see/attack/death frame for all 17 cast entries plus explicit mirrored scenes.
+The cleanup gate covers all 84 allocation/read failures along initial
+background/font/sprite construction, with no heap, file or drive-lock leaks.
+The prior 154 finale scenes remain exact. Evidence is in
+`cast-gr-evidence.json`; the actual native preview uses the TempleOS palette.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/cast-gr.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/cast-alloc.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/cast-gr.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/cast-alloc.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm ACTOR=14 node tools/toom/cast-preview.mjs
+```
+
+This is the commercial Phase 2 cast. Phase 1 has no cast endpoint and omits
+several Doom 2 actor sprite sets. Live host verification covers input and
+lifecycle separately from these image comparisons.
+
+The connected finale host passes 21 native/frozen-HEMU cases: four episode
+endpoints, five commercial next-map routes, MAP30 cast input, pause/focus, lazy
+frame failure/retry and failed next-level replacement. A failed frame preserves
+the published front CDC; a failed map replacement retains the ending and old
+world for retry. Entry buttons may restart the cast until released, matching
+the original event consumer; later cast keydowns trigger death without becoming
+new continuation commands. This controlled owner-boundary fixture is not a
+player walkthrough of every map.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/finale-play.test.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/finale-play.test.mjs
+FINALE=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/worker.test.mjs
+FINALE=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/browser.test.mjs
+```
+
+The actual-worker and browser checks use official Phase 2 assets, file-based
+`Run` launch from another directory, and an explicit native owner fixture to
+reach MAP06/MAP30 completion. Physical or DOM keys then drive story continuation
+and cast response. The native component checks establish geometry/timing
+semantics; these live checks establish input, publication and lifecycle.
+
+The finale worker and actual Chromium DOM gates pass on one and four cores,
+including the displayed MAP07 world, cast death/next actor, paused finale clock,
+speaker cleanup and both exit/relaunch paths. Exact source/runtime hashes,
+reviewed screenshots and bounded claims are in `finale-play-evidence.json`.
+A cast pause OCR failure was corrected by observing native pause/tic state;
+transparent text over artwork is not a reliable input for the plain-screen
+text decoder. The product pixels were kept unchanged.
+
+`tools/toom/startup.mjs` creates a private instrumented copy of the native
+package. Its markers separate file compilation, object/asset construction and
+the first render. Production game sources are not changed. Native stamps are
+saved through FileWrite and read back from the production worker's disk export.
+The original TempleOS mode launches the same private files but stops after
+PlayNew/PlayDel instead of entering an interactive window.
+
+```sh
+TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web CORES=1 node tools/toom/startup.mjs
+TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web CORES=4 node tools/toom/startup.mjs
+BACKEND=qemu HOLYC_WASM=/path/to/HolyC-wasm node tools/toom/startup.mjs
+```
+
+The initial Phase 1 diagnostics attribute most cold startup time to compiling
+the package: 4.84/5.94 seconds on the one/four-worker frozen 09109b0 runs, versus
+0.41 seconds in the original TempleOS run. Construction took 0.34/0.35 seconds
+and the first frame 0.86/1.00 seconds in those worker samples. These are
+instrumented, uncontrolled-load observations, not performance acceptance or a
+controlled comparison of host speed. `startup-evidence.json` retains all stage
+stamps, source/runtime/asset hashes and the narrower native fixture scope.
+
+For optional native compilation, include `Build.HC` once in TempleOS, then
+include `RunBin.HC` to launch the resulting `Toom.BIN`. Keep the source package,
+`FREEDOOM.WAD` and `TMDATA.BIN` together. Rebuild after changing source files.
+The ordinary `Run.HC` still compiles and runs directly. `Build.HC` compiles to a
+temporary binary, validates its native relocatable header, then replaces the
+previous build; a compiler error leaves the previous binary intact. Native
+`Move` is a copy/delete operation, so this is not an atomic filesystem update.
+
+The optional module uses the original TempleOS compiler and named imports.
+It is relocatable, with no fixed load address or saved task pointers. The
+18-case host fixture runs from the same binary at two native addresses and in
+HEMU. Two additional native child-task loads restore the caller's data and code
+heap usage exactly. The live module contains no test symbols.
+
+```sh
+HOLYC_WASM=/path/to/HolyC-wasm TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/module.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm OUT=/path/to/private/module node tools/toom/module-build.test.mjs
+MODULE=/path/to/private/module/Toom.BIN TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/module-worker.test.mjs
+MODULE=/path/to/private/module/Toom.BIN TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node tools/toom/module-browser.test.mjs
+```
+
+Actual workers and Chromium pages pass on one and four cores: displayed firing,
+held movement, repeated pause, speaker silence, both exits and relaunch. The
+module loads in a separate native task; its entry passes the quoted package
+directory explicitly because a new native task starts in Home. The browser's
+own temporary launch task and the module task both disappear on exit.
+
+The historical prototype measurement in `module-evidence.json` predates the
+shared `SpeakerTaskEnd` callback. Its timings apply only to its recorded source
+and binary. The final native `Build.HC` path uses unmodified included game files;
+`native-module-evidence.json` records its separate correctness checks. A final
+matched startup comparison remains pending.
+
+`module-speed.mjs` compares uninstrumented source and module launches in fresh
+machines, with the same installed files and task ownership. Three alternating
+pairs per core mode gave median first-frame times of 6.58/3.43 seconds on one
+core and 7.86/3.07 seconds on four cores (source/module). Median time from launch
+to a displayed shot was 11.08/6.81 and 11.66/6.93 seconds respectively. Peer CPU
+work was held; independent host-load samples are retained. This establishes a
+cold-start improvement for that prototype on the measured host, not sustained gameplay speed or a
+universal hardware guarantee. `module-evidence.json` binds every included game
+source, AOT header, loader, binary, asset, compiler/engine revision, runtime file
+and measurement driver. Ordinary `Run.HC` remains unchanged; no catalog entry
+has been promoted.

@@ -6,27 +6,33 @@
   "fixtures": {
     "snapshot": {
       "gzip": true,
-      "sha256": "99389d6deade3fae598862bdee1856e8157d62b1843fe901f3530014485ff3d6"
+      "sha256": "42db6570ffd1610ea2a39a60dd59e63095c60ac39610350a649c5671528a449a"
     },
     "disk": {
       "gzip": true,
       "sha256": "ca12b5604c2f1d9fe83a7f910ce131f0bf074e1d33f24aa68fd4fad34198d148"
+    },
+    "capture": {
+      "ramSha256": "a30ba131c7fdf4893f3bc8fe3e33f4dda3eb4c00248d478f3d18d2ae194f0cf6",
+      "registerSha256": "a086057293d75a16257aa6d3dd90538a895abddf6e714adbbf0549dd455aeddf",
+      "diskSha256": "647d7c74665dd35ec0c211ea55c214785dc88a01fed258b4602b600c3c5c853d",
+      "overlaySha256": "032751a6b626aea216ab9d675d2b404f27a5e9f61261903cec8b6ea792d964a8"
     }
   },
-  "fixtureLoaderSha256": "686a8889ff4a97d8c7128ae0711750838d9d46dddbc6287de8300ad8f6880c21",
+  "fixtureLoaderSha256": "b0dce4977f1a8d5c4da6eff5af2d9896538448d390f2edaaa412e9d3e8a3eca0",
   "guestHarnessSha256": "ef21e4d8cc8711fd85469906258cae17538c2252caf48841d2fe2201d3de0f45",
-  "webRuntimeSha256": "ce28ff39f659122f1f91600ed872e982ff63ef6d7ace7026b4a0ccbcd05fbb2d",
+  "webRuntimeSha256": "9b4eb4db82306805ccd8cfe89f5fbaec15cd58f175300226715dda0b1cef3408",
   "siblings": [
-    "holyc-wasm https://github.com/ParkerrDev/HolyC-wasm cedbe514ecd6c60c7bc0ed591df0feca173021c2",
-    "hemu https://github.com/ParkerrDev/HEMU b1ae40e015435d78e59439701c43d52ed6fa993b"
+    "holyc-wasm https://github.com/ParkerrDev/HolyC-wasm fc20452bc7711bde44decc0e47ab2f1552361cac",
+    "hemu https://github.com/ParkerrDev/HEMU 34532b93d15cf9cb5c9f84d29e274b7be9d1ced1"
   ],
-  "engineSha256": "715d9ba2173da97819f7424932a5c15303eaa4428a6817e36ddd9a9397044e92",
+  "engineSha256": "056dc4c6bb1658c5b12e16fee73d78b1474d92b67495a181207a055bd3a8599c",
   "backend": {
     "engine": "qemu",
     "accelerator": "kvm",
     "version": "QEMU emulator version 11.1.2"
   },
-  "oracle": "qemu-1j81h7nh",
+  "oracle": "qemu-ubm3pfr5",
   "programs": {
     "Babel": {
       "sourceSha256": "8f9fa354dda68f563b96a15d4b1219d79bc0fbeb39f285b102022a4b75279300",
