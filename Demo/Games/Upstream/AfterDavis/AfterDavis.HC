@@ -1,617 +1,678 @@
-//After Davis. The rooms and puzzles are imagined scenes from a working life.
-#define AD_TITLE 0
-#define AD_WALK  1
-#define AD_BENCH 2
-#define AD_BOOK 4
-#define AD_AIR   5
-#define AD_END	 3
+Cd(__DIR__);;
+#include "AdDraw"
+#include "AdWorld"
 
-class CADJourney
-{
-  I64 stamp,room,x,y,bag,done,secrets,dials[3],tape;
-};
+CDC *scene,*frame;
+I64 pending_verb,border;
+I64 posts[4]={5,12,18,22},gaps[4]={3,8,3,6};
+U8 *puzzle_titles[5]={"CONTROLLER / SIGNAL PATH",
+      "PRINTER / PROOF ALIGNMENT","MILL / HOME OFFSETS",
+      "ARCHIVE / FOUR LABELS","LYRE / FOUR NOTES"};
+U8 *os_names[4]={"LoseThos","TempleOS","J OS","SparrowOS"};
+U8 *note_names[7]={"C","D","E","F","G","A","B"};
 
-CADJourney ad;
-I64 ad_mode,ad_page,ad_step,ad_knob,ad_from,ad_code,ad_border;
-CDC *ad_bg[4],*ad_actor[4],*ad_photo;
-Bool ad_print;
-U8 *ad_rooms[4]={"Desk","Booth","Spring","Temple"};
-U8 *ad_titles[4]={"TAPE HEAD","ADMIT ONE","THE DRY SPAN","THE FOUR LABELS"};
-U8 *ad_years[4]={"Teenage years","1990-1996","The LoseThos years","2013-2017"};
-U8 *ad_stations[12]={"Cassette shelf","Commodore","Window sill",
-      "Paper roll","Ticket press","Turnstile","Spring","Balance arm",
-      "Stone arch","Bell","Workbench","Open door"};
-U8 *ad_items[4]={"Cassette","Ticket stub","Plumb bob","Blank label"};
-U8 *ad_line,*ad_line2;
-I64 ad_bits[9]={4,14,31,13,28,56,112,224,64};
-U8 *ad_names[4]={"SparrowOS","TempleOS","J OS","LoseThos"};
-
-U0 AdSay(U8 *a,U8 *b="")
-{
-  ad_line=a;
-  ad_line2=b;
-}
-
-I64 AdSpot()
-{
-  if (ad.x<210)
-    return 0;
-  if (ad.x>404)
-    return 2;
-  return 1;
-}
-
-U0 AdEnter(I64 room)
-{
-  ad.room=room;ad.x=85;ad.y=291;
-  ad_mode=AD_WALK;ad_knob=0;
-  switch (room) {
-    case 0:
-      AdSay("The tape deck clicks off. Nine stripes sit on the screen.",
-	    "One wing points through the glass. The other points at you.");
-      break;
-    case 1:
-      AdSay("Doors in ten minutes. The press keeps eating the first seat.",
-	    "A length of spoiled tickets curls under the counter.");
-      break;
-    case 2:
-      AdSay("In this sketch, the bridge has no nails. Only a pivot.",
-	    "The spring runs beneath it. A brass eye hangs over the gap.");
-      break;
-    case 3:
-      AdSay("Four disks in a drawer. Somebody peeled the labels off.",
-	    "One machine can still read them. The bell has a hairline crack.");
-      break;
-  }
-}
-
-U0 AdSave()
-{
-  ad.stamp='ADIS1';
-  if (!FileWrite("~/AfterDavis.SAV",&ad,sizeof(CADJourney)))
-    AdSay("The disk did not take the bookmark. You can keep playing.");
-}
-
-Bool AdResume()
-{
-  I64 n;
-  CADJourney *p=FileRead("~/AfterDavis.SAV",&n);
-  if (!p)
-    return FALSE;
-  if (n!=sizeof(CADJourney) || p->stamp!='ADIS1' ||
-	!(0<=p->room<4) || !(36<=p->x<=568) || !(255<=p->y<=311) ||
-	!(0<=p->done<16) || !(0<=p->bag<16) || !(0<=p->secrets<16)) {
-    Free(p);
-    return FALSE;
-  }
-  MemCpy(&ad,p,n);Free(p);
-  ad_knob=0;ad_mode=AD_WALK;
-  AdSay("There's the crease where you left off.");
-  return TRUE;
-}
-
-U0 AdSecret(I64 n,U8 *line,U8 *line2)
-{
-  if (!(ad.secrets & 1<<n)) {
-    ad.secrets|=1<<n;
-    AdSave;
-  }
-  AdSay(line,line2);
-}
-
-U0 AdLook()
-{
-  I64 spot=AdSpot;
-  switch (ad.room*3+spot) {
-    case 0:
-      AdSay("BASIC on one side. Assembly on the other.",
-	    "A little cassette still has its two write tabs.");
-      break;
-    case 1:
-      if (ad.done&1)
-	AdSecret(0,"Between the scan lines: 53280.","A border register. Why leave its address on a bird?");
-      else
-	AdSay("Three strips of the sprite are stored back to front.",
-	      "The bird outside is a very patient model.");
-      break;
-    case 2:
-      AdSay("A sparrow on the sill, looking right.","Its folded wing slopes down toward its tail.");
-      break;
-    case 3:
-      AdSay("The counterfoil reads ROW 3, SEAT 1.","On the back: a pinwheel drawn in blue pencil.");
-      break;
-    case 4:
-      AdSay("One shaft drives both drums. A small clutch drives only SEAT.",
-	    "The proof must agree with the counterfoil before the gate opens.");
-      break;
-    case 5:
-      if (ad.done&2)
-	AdSecret(1,"Someone filed a tiny square wave into the brass.",
-	      "It feels like the teeth on the tape counter.");
-      else
-	AdSay("The turnstile takes one clean proof.","The last one says row zero, seat zero.");
-      break;
-    case 6:
-      AdSay("A plumb bob hangs from a surveyor's ribbon.",
-	    "Its weight is three brass washers. Take it to the arm.");
-      break;
-    case 7:
-      AdSay("Three washers turn the short arm. One turns the long.",
-	    "Weight times distance. Both sides must pull equally.");
-      break;
-    case 8:
-      if (ad.done&4)
-	AdSecret(2,"A swallow's nest under the third stone.",
-	      "Wedged in the mud: a label with just one letter. J.");
-      else
-	AdSay("Water threads through three arches.","Above the last is a carving of a bird.");
-      break;
-    case 9:
-      AdSay("Inside the bell a single J is stamped under the oldest rivet.",
-	    "Three more scratches run across it. Check the notebook.");
-      break;
-    case 10:
-      AdSay("Their files have dates. Their labels have come unstuck.",
-	    "Feed the press the oldest name first.");
-      break;
-    case 11:
-      if (ad.done&8)
-	AdSecret(3,"In the jamb, two tiny dollar signs around a star.",
-	      "Someone left the document open for its next reader.");
-      else
-	AdSay("Cold blue light comes from the doorway.",
-	      "There is still room on the shelf for a labeled release.");
-      break;
-  }
-}
-
-U0 AdTake()
-{
-  if (ad.bag & 1<<ad.room) {
-    AdLook;
-    return;
-  }
-  ad.bag|=1<<ad.room;AdSave;
-  switch (ad.room) {
-    case 0: AdSay("You turn the cassette over. The leader is still clear.");break;
-    case 1: AdSay("You tear off the counterfoil. ROW 3. SEAT 1.");break;
-    case 2: AdSay("You slip the brass weight off its ribbon.");break;
-    case 3: AdSay("A blank label lifts from the underside of the bell.",
-	  "A single J peeks through the patina. It went there first.");break;
-  }
-}
-
-I64 ad_air_x,ad_air_y,ad_climb,ad_gate;
-I64 ad_posts[4]={5,12,18,22},ad_gaps[4]={3,8,3,6};
-
-U0 AdAirReset()
-{
-  ad_climb=0;
-  if (ad_gate) {
-    ad_air_x=ad_posts[ad_gate-1];
-    ad_air_y=ad_gaps[ad_gate-1];
-  } else {
-    ad_air_x=0;ad_air_y=5;
-  }
-}
-
-U0 AdAirKey(I64 ch,I64 sc)
-{
-  if (ch=='w' || ch=='W' || sc==SC_CURSOR_UP)
-    ad_climb=MaxI64(-2,ad_climb-1);
-  else if (ch=='s' || ch=='S' || sc==SC_CURSOR_DOWN)
-    ad_climb=MinI64(2,ad_climb+1);
-  else if (ch==CH_SPACE) {
-    if (ad_climb<0) ad_climb++;else if (ad_climb>0) ad_climb--;
-  } else
-    return;
-  ad_air_x++;ad_air_y+=ad_climb;
-  if (!(0<=ad_air_y<=10) || ad_air_x==ad_posts[ad_gate] &&
-        AbsI64(ad_air_y-ad_gaps[ad_gate])>1) {
-    AdAirReset;
-    AdSay("The tape rolls back to the last clean mark.",
-          "Space levels the wings one step at a time.");
-  } else if (ad_air_x==ad_posts[ad_gate]) {
-    ad_gate++;
-    Snd(48+ad_gate*3);Sleep(45);Snd;
-    if (ad_gate==4) {
-      ad_mode=AD_END;ad_page=0;
-    } else
-      AdSay("A clean take. The next splice is marked in yellow.");
-  } else
-    AdSay("The camera is rolling.");
-}
-
-U0 AdUse()
-{
-  I64 bit=1<<ad.room;
-  switch (AdSpot) {
-    case 0:
-      AdTake;
-      break;
-    case 1:
-      if (ad.done&bit)
-	AdLook;
-      else if (!(ad.bag&bit))
-	AdSay("The bench needs a part. Walk left and inspect the room.");
-      else {
-	ad_mode=AD_BENCH;ad_knob=0;
-	switch (ad.room) {
-	  case 0: AdSay("Flip the three strips until the bird matches its shadow.");break;
-	  case 1: AdSay("Print a proof to match the stub. ROW 3, SEAT 1.");break;
-	  case 2: AdSay("Hang three washers on the left, one on the right.",
-		"Balance the pulls with the left hook in its first notch.");break;
-	  case 3: AdSay("Mark four disks, oldest first. Check the bell and notebook.");break;
-	}
-      }
-      break;
-    case 2:
-      if (!(ad.done&bit))
-	AdLook;
-      else if (ad.room==3) {
-	ad_gate=0;AdAirReset;ad_mode=AD_AIR;
-	AdSay("The red lamp comes on. No one is counting down.");
-      } else {
-	MemSet(ad.dials,0,sizeof(ad.dials));
-	ad.tape=0;AdEnter(ad.room+1);AdSave;
-      }
-      break;
-  }
-}
-
-U0 AdSolved()
-{
-  Snd(52+ad.room*3);Sleep(55);Snd;
-  ad.done|=1<<ad.room;ad_mode=AD_WALK;AdSave;
-  switch (ad.room) {
-    case 0: AdSay("The two wings meet. The bird fits in nine bytes.",
-	  "Outside, the sill is empty. Head for the window.");break;
-    case 1: AdSay("The blades cut a clean proof. The brass gate gives a click.",
-	  "There is still time to look before you go through.");break;
-    case 2: AdSay("The bob hangs still. Water runs in a level silver line.",
-	  "The stone arch is within reach.");break;
-    case 3: AdSay("Four labels dry beside the keyboard. The last reads V5.03.",
-	  "Step through the open door when you are ready.");break;
-  }
-}
-
-U0 AdTest()
-{
-  Bool ok=FALSE;
-  switch (ad.room) {
-    case 0: ok=ad.dials[0] && !ad.dials[1] && ad.dials[2];break;
-    case 1: ok=ad.dials[0]==3 && ad.dials[1]==1;break;
-    case 2: ok=!ad.dials[0] && ad.dials[1]==2;break;
-    case 3:
-      if ((ad_knob+2)%4==ad.tape) {
-	if (++ad.tape==4)
-	  ok=TRUE;
-	else
-	  AdSay("Ink takes. Select the next name.");
-      } else {
-	ad.tape=0;
-	AdSay("The dates go backwards. Lift the strip and start again.");
-      }
-      break;
-  }
-  if (ok)
-    AdSolved;
-  else if (ad.room!=3)
-    switch (ad.room) {
-      case 0: AdSay("A wing still doubles back. Compare the lit and dim rows.");break;
-      case 1: AdSay("The proof and stub disagree. The clutch can slip one drum.");break;
-      case 2: AdSay("The left peg is marked I. Try changing the other arm.");break;
-    }
-}
-
-I64 AdKnobs()
-{
-  switch (ad.room) {
-    case 0: return 3;
-    case 3: return 4;
-  }
-  return 2;
-}
-
-U0 AdTurn()
-{
-  switch (ad.room) {
-    case 0: ad.dials[ad_knob]^=1;break;
-    case 1:
-      if (!ad_knob)
-	ad.dials[0]=(ad.dials[0]+1)%4;
-      ad.dials[1]=(ad.dials[1]+1)%4;
-      break;
-    case 2: ad.dials[ad_knob]=(ad.dials[ad_knob]+1)%3;break;
-    case 3: AdTest;break;
-  }
-}
-
-U0 AdBox(CDC *dc,I64 x,I64 y,I64 w,I64 h,I64 color)
-{
-  dc->color=color;GrRect(dc,x,y,w,h);
-}
-
-U0 AdText(CDC *dc,I64 x,I64 y,I64 color,U8 *st)
+U0 Text(CDC *dc,I64 x,I64 y,I64 color,U8 *st)
 {
   dc->color=color;GrPrint(dc,x,y,"%s",st);
 }
 
-U0 AdAirDraw(CDC *dc,I64 x,I64 y)
+U0 Box(CDC *dc,I64 x,I64 y,I64 w,I64 h,I64 color)
 {
-  I64 i,j,px,py,gap,c;
-  AdBox(dc,x+8,y+27,592,301,BLACK);
-  AdText(dc,x+26,y+44,LTRED,"REC");
-  AdText(dc,x+72,y+44,WHITE,"2017    /    ONE TAKE");
-  AdText(dc,x+26,y+65,LTGRAY,"Your first sprite has one more flight. Frame it in each gate.");
-  AdBox(dc,x+28,y+89,552,168,BLUE);
-  for (i=0;i<80;i++) {
-    px=x+32+(i*181)%540;py=y+94+(i*37)%149;
-    c=DKGRAY;if (!(i%4)) c=LTCYAN;
-    AdBox(dc,px,py,2,2,c);
-  }
-  for (i=0;i<4;i++) {
-    px=x+45+ad_posts[i]*23;gap=y+105+ad_gaps[i]*13;
-    c=YELLOW;if (i<ad_gate) c=LTGREEN;
-    AdBox(dc,px,y+89,5,gap-16-y-89,c);
-    AdBox(dc,px,gap+17,5,y+257-gap-17,c);
-  }
-  px=x+41+ad_air_x*23;py=y+101+ad_air_y*13;
-  for (i=0;i<9;i++)
-    for (j=0;j<8;j++)
-      if (ad_bits[i] & 1<<j) AdBox(dc,px+j*2,py+i,2,1,WHITE);
-  dc->color=LTCYAN;GrPrint(dc,x+26,y+274,"Print marks %d/4",ad_gate);
-  AdText(dc,x+26,y+298,WHITE,"Up/W climb   Down/S dive   Space trim   One key, one beat");
-  AdText(dc,x+10,y+350,WHITE,ad_line);
-  AdText(dc,x+10,y+365,LTGRAY,ad_line2);
+  dc->color=color;GrRect(dc,x,y,w,h);
 }
 
-U0 AdBird(CDC *dc,I64 x,I64 y,Bool shadow)
+U0 Paragraph(CDC *dc,I64 x,I64 y,U8 *st,I64 width=64)
 {
-  I64 r,c,k,row,color;
-  for (r=0;r<9;r++) {
-    row=ad_bits[r];
-    for (c=0;c<8;c++) {
-      k=c;
-      if (!shadow && (!!ad.dials[r/3]!=(r/3!=1)))
-	k=7-c;
-      color=BLUE;
-      if (row & 1<<k) {
-	color=LTCYAN;
-	if (shadow) color=LTGRAY;
+  U8 buf[80];I64 n,k;
+  while (*st) {
+    n=MinI64(StrLen(st),width);k=n;
+    if (st[n]) {
+      while (k && st[k]!=' ') k--;
+      if (k) n=k;
+    }
+    MemCpy(buf,st,n);buf[n]=0;
+    Text(dc,x,y,WHITE,buf);y+=12;st+=n;
+    while (*st==' ') st++;
+  }
+}
+
+I64 Bits(I64 val)
+{
+  I64 n=0;
+  while (val) {n+=val&1;val>>=1;}
+  return n;
+}
+
+U0 Panel(CDC *dc,U8 *title)
+{
+  Box(dc,24,48,592,344,WHITE);Box(dc,28,52,584,336,BLUE);
+  Text(dc,44,68,YELLOW,title);
+  if (mode==AD_TITLE) Text(dc,44,368,LTCYAN,"Esc: quit");
+  else Text(dc,44,368,LTCYAN,"Esc: return   F5: save bookmark");
+}
+
+U0 PuzzleDraw(CDC *dc)
+{
+  I64 i,n=KnobCount,x,v=0;U8 st[80],*name;
+  Panel(dc,puzzle_titles[puzzle]);
+  switch (puzzle) {
+    case 0:
+      Paragraph(dc,44,98,
+	"Trace the diagram: ON, OFF, ON. Close the circuit before "
+	"testing the motor.");break;
+    case 1:
+      Paragraph(dc,44,98,
+	"The approved proof says ROW 3, SEAT 1. The row wheel "
+	"advances both counters. The seat wheel advances only the seat.");
+	break;
+    case 2:
+      Paragraph(dc,44,98,
+	"The drawing reads X=2, Y=1, Z=3. Set each home offset before "
+	"cutting the brace.");break;
+    case 3:
+      Paragraph(dc,44,98,
+	"Arrange the names from earliest to latest. The envelopes "
+	"carry dates: J OS, LoseThos, SparrowOS, TempleOS.");break;
+    case 4:
+      Paragraph(dc,44,98,
+	"The engraving reads C, E, G, C. Tune each note and play the "
+	"phrase.");break;
+  }
+  for (i=0;i<n;i++) {
+    x=64+i*136;Box(dc,x-4,182,128,98,BLACK);
+    if (i==knob) Box(dc,x-4,182,128,4,YELLOW);
+    switch (puzzle) {
+      case 0:
+	v=journey.circuit[i];name="OFF";if (v) name="ON";
+	StrPrint(st,"Switch %d",i+1);break;
+      case 1:
+	v=journey.ticket[i];name="ROW";if (i) name="SEAT";
+	StrCpy(st,name);break;
+      case 2:
+	v=journey.axis[i];StrPrint(st,"%c AXIS",'X'+i);break;
+      case 3:
+	v=journey.order[i];StrPrint(st,"%d",i+1);break;
+      case 4:
+	v=journey.notes[i];StrPrint(st,"Note %d",i+1);break;
+    }
+    Text(dc,x+8,198,WHITE,st);
+    if (!puzzle) Text(dc,x+8,236,LTCYAN,name);
+    else if (puzzle==3) Text(dc,x+8,236,LTCYAN,os_names[v]);
+    else if (puzzle==4) Text(dc,x+8,236,LTCYAN,note_names[v]);
+    else {StrPrint(st,"%d",v);Text(dc,x+8,236,LTCYAN,st);}
+  }
+  Text(dc,44,308,WHITE,"Left/Right: select   Up/Down or Space: adjust");
+  Text(dc,44,328,WHITE,"Enter: test");
+}
+
+U0 FlightDraw(CDC *dc)
+{
+  I64 i,x;
+  Panel(dc,"THE RECORDING / A SPARROW DEMONSTRATION");
+  Paragraph(dc,44,98,
+	"Each key advances one beat. W flaps upward; S drops; Space "
+	"glides. Pass through the four gaps. R resets the "
+	"demonstration.");
+  Box(dc,48,150,540,160,CYAN);
+  for (i=0;i<4;i++) {
+    x=60+posts[i]*20;
+    Box(dc,x,150,8,gaps[i]*12-10,GREEN);
+    Box(dc,x,169+gaps[i]*12,8,141-gaps[i]*12,GREEN);
+  }
+  AdObjectDraw(dc,AD_BIRD,60+flight_x*20,160+flight_y*12,tick);
+  Text(dc,44,332,WHITE,
+	"The demonstration is imagined; Terry wrote flight games.");
+}
+
+U0 OverlayDraw(CDC *dc)
+{
+  I64 i,x,y,n=0;U8 st[80];Room *tmpr;
+  switch (mode) {
+    case AD_TITLE:
+      Panel(dc,"A F T E R   D A V I S");
+      Paragraph(dc,44,104,
+	"A working life in twenty rooms. Walk, examine, borrow, "
+	"repair, and leave something another person can open.");
+      Text(dc,44,168,YELLOW,"Terry A. Davis, 1969-2018");
+      Paragraph(dc,44,204,
+	"The places, conversations and puzzles are imagined. The "
+	"notebook separates these scenes from the historical record.");
+      Text(dc,44,276,WHITE,"Enter: begin     R: resume bookmark");
+      Text(dc,44,304,LTCYAN,"Arrows: walk   Type commands   F1: help");
+      break;
+    case AD_PUZZLE:PuzzleDraw(dc);break;
+    case AD_FLIGHT:FlightDraw(dc);break;
+    case AD_BAG:
+      Panel(dc,"BAG / SELECT AN ITEM");
+      for (i=0;i<AD_ITEMS;i++)
+	if (Has(i)) {
+	  x=44+n%3*184;y=100+n/3*30;
+	  if (i==selected_item) Box(dc,x-2,y-2,180,26,BLACK);
+	  AdObjectDraw(dc,item_sprites[i],x+12,y+18,tick);
+	  Text(dc,x+28,y+5,WHITE,item_names[i]);n++;
+	}
+      if (!n) Text(dc,44,108,WHITE,
+	"Your bag is empty. Examine the room and collect supplies.");
+      Text(dc,44,344,WHITE,"Left/Right: select    Enter: inspect");break;
+    case AD_JOURNAL:
+      Panel(dc,"NOTEBOOK / HISTORY AND INVENTION");tmpr=&rooms[page];
+      Text(dc,44,100,YELLOW,tmpr->name);Text(dc,44,120,LTCYAN,tmpr->year);
+      for (i=0;i<3;i++) Paragraph(dc,44,152+i*48,tmpr->history[i]);
+      Text(dc,44,320,LTGRAY,
+	"Room layouts, dialogue and puzzles are fictional.");
+      Text(dc,44,340,WHITE,"Left/Right: turn pages");break;
+    case AD_MAP:
+      Panel(dc,"MAP / ROOMS YOU HAVE VISITED");
+      for (i=0;i<AD_ROOMS;i++) {
+	x=44+i/10*280;y=98+i%10*23;
+	if (Bt(&journey.visited,i)) {
+	  StrPrint(st,"%2d %s",i+1,rooms[i].name);
+	  if (i==journey.room) Text(dc,x,y,YELLOW,st);
+	  else Text(dc,x,y,WHITE,st);
+	} else Text(dc,x,y,DKGRAY,"? Unvisited");
       }
-      AdBox(dc,x+c*5,y+r*4,4,3,color);
+      tmpr=&rooms[journey.room];
+      StrPrint(st,"Exits: W:%d E:%d N:%d S:%d",tmpr->west+1,
+	    tmpr->east+1,tmpr->north+1,tmpr->south+1);
+      Text(dc,44,342,LTCYAN,st);break;
+    case AD_HELP:
+      Panel(dc,"HOW TO PLAY");
+      Paragraph(dc,44,100,
+	"Use the arrows or click the ground to walk. Click a person "
+	"or object to approach and use it. Right-click to examine. "
+	"Space uses the nearest object.");
+      Paragraph(dc,44,164,
+	"Type a command and press Enter: LOOK COMPUTER, TAKE "
+	"CASSETTE, TALK LIBRARIAN, USE PRINTER. NORTH, SOUTH, EAST "
+	"and WEST take an exit.");
+      Paragraph(dc,44,228,
+	"Your bag is shared across the whole journey. Supplies stay "
+	"with you. You can revisit earlier rooms; there are no timed "
+	"deaths or unwinnable inventory traps.");
+      Text(dc,44,300,WHITE,"Tab: bag  F2: historical notebook  F3: map");
+      Text(dc,44,320,WHITE,"F5: save  F9: restore  Esc: close panel or quit");
+      Text(dc,44,340,LTCYAN,
+	"Small discoveries appear in the record as marginal notes.");
+      break;
+    case AD_END:
+      Panel(dc,"AFTER DAVIS / THE SOURCE REMAINS");
+      if (!page) {
+	Paragraph(dc,44,108,
+	"Terry Davis built the compiler, kernel, editor, graphics and "
+	"games of TempleOS. The files remain available to read and "
+	"change.");
+	Paragraph(dc,44,180,
+	"On August 11, 2018, he died after being struck by a train in "
+	"The Dalles, Oregon. He was 48. The game does not invent an "
+	"explanation for his death.");
+      } else {
+	Paragraph(dc,44,108,
+	"The adventure ends here. Terry's work does not. Open the "
+	"source, follow a drawing command, change a game, or make "
+	"something of your own.");
+	StrPrint(st,"Work completed: %d / 18    Marginal notes: %d / 6",
+	      Bits(journey.done),Bits(journey.secrets));
+	Text(dc,44,212,YELLOW,st);
+	if (journey.secrets==63)
+	  Paragraph(dc,44,256,
+	"The last scrap has the same number as the library card: "
+	"53280. The old Commodore still responds to it.");
+      }
+      Text(dc,44,340,WHITE,
+	"Enter: next page   Esc: return to the preserved desk");
+      break;
+  }
+}
+
+U0 Paint()
+{
+  I64 i,j,age=0,step=0;U8 *src,*dst;U16 *out;
+  if (walk_x || walk_y) step=tick/3;
+  if (journey.room>=4) age=1;
+  if (journey.room>=12) age=2;
+  AdSceneDraw(scene,journey.room,tick,journey.done);
+  if (!journey.room && Done(0)) {
+    scene->color=border;GrRect(scene,146,92,28,2);
+  }
+  if (journey.y<151)
+    AdPersonDraw(scene,journey.x,journey.y,journey.face,step,age);
+  for (i=0;i<object_count;i++)
+    if (Visible(i) && objects[i].sprite>=0)
+      AdObjectDraw(scene,objects[i].sprite,objects[i].x,
+	    objects[i].y,tick);
+  if (journey.y>=151)
+    AdPersonDraw(scene,journey.x,journey.y,journey.face,step,age);
+  AdForegroundDraw(scene,journey.room,tick,journey.x,journey.y);
+  if (mode==AD_PLAY) {
+    if (rooms[journey.room].west>=0) Text(scene,1,168,YELLOW,"<");
+    if (rooms[journey.room].east>=0) Text(scene,312,168,YELLOW,">");
+    if (rooms[journey.room].north>=0)
+      Text(scene,156,AdWalkTop(journey.room)-8,YELLOW,"^");
+    if (rooms[journey.room].south>=0) Text(scene,156,190,YELLOW,"v");
+  }
+  for (j=0;j<200;j++) {
+    src=scene->body+j*scene->width_internal;
+    dst=frame->body+(20+j*2)*frame->width_internal;out=dst;
+    for (i=0;i<320;i++) out[i]=src[i]*0x101;
+    MemCpy(dst+frame->width_internal,dst,640);
+  }
+  Box(frame,0,0,640,20,BLUE);
+  Box(frame,0,420,640,60,BLUE);
+  if (mode!=AD_PLAY) OverlayDraw(frame);
+}
+
+U0 DrawIt(CTask *task,CDC *dc)
+{
+  I64 x=(task->pix_width-640)/2,y=(task->pix_height-480)/2;
+  U8 st[80];
+  Box(dc,x,y,640,20,BLUE);GrBlot(dc,x,y,frame);
+  dc->color=WHITE;
+  GrPrint(dc,x+8,y+6,"%s",rooms[journey.room].name);
+  GrPrint(dc,x+408,y+6,"AFTER DAVIS  %2d/18",Bits(journey.done));
+  Box(dc,x,y+420,640,60,BLUE);
+  Text(dc,x+8,y+424,WHITE,line1);Text(dc,x+8,y+436,WHITE,line2);
+  if (mode==AD_PLAY && hover_object>=0 && Visible(hover_object))
+    Text(dc,x+8,y+448,LTCYAN,objects[hover_object].name);
+  StrPrint(st,"> %s_",command);Text(dc,x+8,y+458,YELLOW,st);
+
+}
+
+#define PATH_COLS 76
+#define PATH_ROWS 20
+#define PATH_NUM (PATH_COLS*PATH_ROWS)
+I64 walk_path[PATH_NUM];
+
+I64 PathX(I64 n)
+{
+  return 10+n%PATH_COLS*4;
+}
+I64 PathY(I64 n)
+{
+  return 114+n/PATH_COLS*4;
+}
+
+I64 PathNode(I64 x,I64 y)
+{
+  I64 n,d,best=100000,res=-1;
+  for (n=0;n<PATH_NUM;n++) {
+    d=AbsI64(PathX(n)-x)+AbsI64(PathY(n)-y);
+    if (d<best && AdWalkable(journey.room,PathX(n),PathY(n))) {
+      best=d;res=n;
     }
   }
+  return res;
 }
 
-U0 AdBenchDraw(CDC *dc,I64 x,I64 y)
+Bool Route(I64 x,I64 y)
 {
-  I64 i,ax,bx,tilt;
-  AdBox(dc,x+72,y+44,456,183,BLACK);
-  AdBox(dc,x+72,y+44,456,2,YELLOW);
-  AdText(dc,x+90,y+58,YELLOW,ad_stations[3*ad.room+1]);
-  dc->color=WHITE;
-  switch (ad.room) {
-    case 0:
-      AdBird(dc,x+166,y+98,TRUE);AdBird(dc,x+370,y+98,FALSE);
-      AdText(dc,x+130,y+149,LTGRAY,"Window shadow");
-      GrPrint(dc,x+319,y+149,"Tape strip %d / 3",ad_knob+1);
-      AdBox(dc,x+362,y+98+ad_knob*12,3,11,YELLOW);
-      break;
-    case 1:
-      GrPrint(dc,x+112,y+94,"STUB     ROW 3   SEAT 1");
-      GrPrint(dc,x+112,y+120,"PROOF    ROW %d   SEAT %d",ad.dials[0],ad.dials[1]);
-      if (ad_knob) AdText(dc,x+112,y+151,YELLOW,"Clutch: seat only");
-      else AdText(dc,x+112,y+151,YELLOW,"Shaft: both drums");
-      break;
-    case 2:
-      ax=ad.dials[0]+1;bx=ad.dials[1]+1;tilt=4*(3*ax-bx);
-      dc->color=LTCYAN;GrLine(dc,x+195,y+106+tilt,x+405,y+106-tilt);
-      AdBox(dc,x+296,y+107,8,26,LTGRAY);
-      AdBox(dc,x+298-ax*30,y+108+tilt*ax/4,10,18,YELLOW);
-      AdBox(dc,x+300+bx*30,y+108-tilt*bx/4,8,6,YELLOW);
-      dc->color=WHITE;
-      GrPrint(dc,x+100,y+150,"Left: 3 x %d      Right: 1 x %d",ax,bx);
-      if (ad_knob) AdText(dc,x+350,y+166,YELLOW,"Right hook");
-      else AdText(dc,x+350,y+166,YELLOW,"Left hook");
-      break;
-    case 3:
-      for (i=0;i<4;i++) {
-	AdBox(dc,x+95+i*101,y+91,88,44,DKGRAY+(CYAN-DKGRAY)*(i==ad_knob));
-	AdText(dc,x+100+i*101,y+108,WHITE,ad_names[i]);
+  I64 *prev,*queue,head=0,tail=0,start,end,n,m,i,j,dx,dy;
+  Bool clear;
+  walk_count=0;walk_pos=-1;has_target=FALSE;walk_exit=-1;
+  walk_x=0;walk_y=0;
+  if (!AdWalkable(journey.room,x,y)) {
+    Say("There is something in the way. Choose a clear patch of ground.");
+    return FALSE;
+  }
+  start=PathNode(journey.x,journey.y);end=PathNode(x,y);
+  if (start<0 || end<0) return FALSE;
+  prev=MAlloc(PATH_NUM*sizeof(I64));queue=MAlloc(PATH_NUM*sizeof(I64));
+  MemSet(prev,0xFF,PATH_NUM*sizeof(I64));prev[start]=-2;
+  queue[tail++]=start;
+  while (head<tail && prev[end]==-1) {
+    n=queue[head++];
+    for (i=0;i<4;i++) {
+      m=n;dx=0;dy=0;
+      switch (i) {
+	case 0:m--;dx=-1;break;
+	case 1:m++;dx=1;break;
+	case 2:m-=PATH_COLS;dy=-1;break;
+	case 3:m+=PATH_COLS;dy=1;break;
       }
-      dc->color=WHITE;GrPrint(dc,x+100,y+152,"%d of 4 labels set",ad.tape);
-      break;
+      if (0<=m<PATH_NUM && prev[m]==-1 &&
+	    AbsI64(PathX(m)-PathX(n))<=4) {
+	clear=TRUE;
+	for (j=1;j<=4;j++)
+	  if (!AdWalkable(journey.room,PathX(n)+j*dx,PathY(n)+j*dy))
+	    clear=FALSE;
+	if (clear) {prev[m]=n;queue[tail++]=m;}
+      }
+    }
   }
-  AdText(dc,x+90,y+204,LTCYAN,"Left/Right select   Space adjust   Enter test   B back");
+  if (prev[end]!=-1) {
+    n=end;
+    while (n>=0) {walk_path[walk_count++]=n;n=prev[n];}
+    walk_pos=walk_count-1;target_x=x;target_y=y;has_target=TRUE;
+  }
+  Free(prev);Free(queue);
+  if (!has_target) Say("You cannot find a clear path there.");
+  return has_target;
 }
 
-U0 AdDraw(CTask *task,CDC *dc)
+U0 ExitWalk(I64 direction)
 {
-  I64 x=(task->pix_width-608)/2,y=MaxI64(0,(task->pix_height-412)/2),i;
-  AdBox(dc,0,0,task->pix_width,task->pix_height,BLACK);
-  GrBlot(dc,x,y+24,ad_bg[ad.room]);
-  if (ad_border) {
-    AdBox(dc,x,y+24,608,3,ad_border);
-    AdBox(dc,x,y+321,608,3,ad_border);
+  I64 x=160,y=170;
+  switch (direction) {
+    case 0:x=8;break;
+    case 1:x=311;break;
+    case 2:
+      y=AdWalkTop(journey.room);
+      while (x<311 && !AdWalkable(journey.room,x,y)) x++;
+      break;
+    case 3:y=190;break;
   }
-  if (ad_mode==AD_TITLE) {
-    AdBox(dc,x+30,y+168,350,128,BLACK);
-    AdBox(dc,x+30,y+168,4,128,YELLOW);
-    AdText(dc,x+48,y+188,YELLOW,"A F T E R   D A V I S");
-    AdText(dc,x+48,y+219,WHITE,"An adventure in four working rooms");
-    AdText(dc,x+48,y+247,LTCYAN,"Enter  Begin      R  Read bookmark");
-    AdText(dc,x+48,y+270,LTGRAY,"Terry A. Davis, 1969-2018");
-    AdText(dc,x+8,y+344,WHITE,ad_line);
+  while (y<190 && !AdWalkable(journey.room,x,y)) y++;
+  if (Route(x,y)) {walk_exit=direction;pending_object=-1;}
+}
+
+U0 Approach(I64 n,I64 verb)
+{
+  if (n<0) {Say("That is not visible here. Try LOOK or name an object.");
+	return;}
+  pending_object=n;pending_verb=verb;
+  Route(objects[n].x,170);
+}
+
+I64 ObjectFind(U8 *st)
+{
+  I64 i;U8 *p,*end,alias[64];
+  for (i=0;i<object_count;i++)
+    if (Visible(i)) {
+      if (!StrICmp(st,objects[i].name)) return i;
+      if (objects[i].item>=0 &&
+	    !StrICmp(st,item_names[objects[i].item])) return i;
+      p=objects[i].aliases;
+      while (*p) {
+	end=StrFirstOcc(p,"|");if (!end) end=p+StrLen(p);
+	MemCpy(alias,p,end-p);alias[end-p]=0;
+	if (!StrICmp(st,alias)) return i;
+	p=end;if (*p) p++;
+      }
+    }
+  return -1;
+}
+
+U0 Command(U8 *st)
+{
+  I64 i,n,verb=2;U8 buf[64],*p,*q,*word;
+  StrCpy(buf,st);p=buf;
+  while (*p==' ') p++;
+  n=StrLen(p);while (n && p[n-1]==' ') p[--n]=0;
+  if (!*p) {Approach(Nearest,2);return;}
+  if (!StrICmp(p,"help")) {mode=AD_HELP;return;}
+  if (!StrICmp(p,"inventory") || !StrICmp(p,"i")) {mode=AD_BAG;return;}
+  if (!StrICmp(p,"map")) {mode=AD_MAP;return;}
+  if (!StrICmp(p,"journal")) {mode=AD_JOURNAL;page=journey.room;return;}
+  if (!StrICmp(p,
+	"save")) {Save;if (!save_error) Say("Bookmark saved.");return;}
+  if (!StrICmp(p,"restore")) {
+    if (!Restore) Say(
+	"No readable bookmark. Your current journey is unchanged.");return;
+  }
+  if (!StrICmp(p,"west") || !StrICmp(p,"w")) {Travel(0);return;}
+  if (!StrICmp(p,"east") || !StrICmp(p,"e")) {Travel(1);return;}
+  if (!StrICmp(p,"north") || !StrICmp(p,"n")) {Travel(2);return;}
+  if (!StrICmp(p,"south") || !StrICmp(p,"s")) {Travel(3);return;}
+  if (!StrICmp(p,"fix grprint")) {
+    if (journey.room==15 && Has(17) && Done(8))
+      Award(10,"GrPrint. The corrected command draws its text.",
+	    "The compiler is ready for the sprite and release.");
+    else Say("That correction belongs at the compiler in the temple hall.");
     return;
   }
-  if (ad_mode==AD_AIR) {AdAirDraw(dc,x,y);return;}
-  if (ad_mode==AD_BOOK) {
-    if (ad_print) {
-      AdBox(dc,x+28,y+36,548,280,BLACK);
-      GrBlot(dc,x+48,y+54,ad_photo);
-      for (i=0;i<4;i++)
-        if (!(ad.secrets & 1<<i))
-          AdBox(dc,x+48+(i&1)*88,y+54+(i>>1)*116,88,116,DKGRAY);
-      AdText(dc,x+249,y+65,YELLOW,"FROM THE PHOTO DRAWER");
-      AdText(dc,x+249,y+96,WHITE,"Terry with a Commodore monitor.");
-      AdText(dc,x+249,y+111,LTGRAY,"The photograph is undated.");
-      AdText(dc,x+249,y+145,WHITE,"Each note you find uncovers");
-      AdText(dc,x+249,y+159,WHITE,"a quarter of the print.");
-      AdText(dc,x+249,y+239,LTCYAN,"P  Turn over     N  Put away");
+  if (!StrICmp(p,"poke 53280") && journey.room==0 && Done(0)) {
+    border=(border+1)%16;Say("The Commodore's border changes color.");return;
+  }
+  if (!StrICmp(p,"look") || !StrICmp(p,"l")) {
+    Say(rooms[journey.room].arrival);*line2=0;
+    for (i=0;i<object_count;i++)
+      if (Visible(i)) {
+	if (*line2) CatPrint(line2,", ");
+	if (StrLen(line2)+StrLen(objects[i].name)<78)
+	  CatPrint(line2,"%s",objects[i].name);
+      }
+    return;
+  }
+  word=p;q=StrFirstOcc(p," ");
+  if (!q) {Say("Try LOOK, TAKE, TALK or USE followed by an object.");return;}
+  *q++=0;while (*q==' ') q++;
+  if (!StrICmp(word,"look") || !StrICmp(word,"examine")) verb=0;
+  else if (!StrICmp(word,"take") || !StrICmp(word,"get")) verb=1;
+  else if (StrICmp(word,"use") && StrICmp(word,"open") &&
+	StrICmp(word,"talk") && StrICmp(word,"give")) {
+    Say("Try LOOK, TAKE, TALK or USE followed by an object.");return;
+  }
+  if (!StrNICmp(q,"at ",3) || !StrNICmp(q,"to ",3)) q+=3;
+  p=StrIMatch(" on ",q);if (!p) p=StrIMatch(" to ",q);
+  if (p) {
+    *p=0;
+    for (i=0;i<AD_ITEMS;i++)
+      if (!StrICmp(q,item_names[i])) break;
+    if (i==AD_ITEMS || !Has(i)) {Say(
+	"You do not have that item in your bag.");return;}
+    selected_item=i;q=p+4;
+    if (!ItemFits(i,ObjectFind(q))) {
+      Say("That item does not help with this object.");return;
+    }
+  }
+  Approach(ObjectFind(q),verb);
+}
+
+U0 FlightKey(I64 ch)
+{
+  I64 i;
+  if (ch=='r' || ch=='R') {
+    flight_x=0;flight_y=5;flight_speed=0;flight_gate=0;return;
+  }
+  if (ch!='w' && ch!='W' && ch!='s' && ch!='S' && ch!=' ') return;
+  flight_speed=0;
+  if (ch=='w' || ch=='W') flight_speed=-1;
+  if (ch=='s' || ch=='S') flight_speed=1;
+  flight_x++;flight_y+=flight_speed;
+  if (flight_y<0 || flight_y>11) {
+    Say("The sparrow left the demonstration. R starts another attempt.");
+    flight_x=0;flight_y=5;flight_speed=0;flight_gate=0;return;
+  }
+  for (i=0;i<4;i++)
+    if (flight_x==posts[i]) {
+      if (AbsI64(flight_y-gaps[i])>1) {
+	Say("The sparrow touched a post. Try a different flap rhythm.");
+	flight_x=0;flight_y=5;flight_speed=0;flight_gate=0;return;
+      }
+      flight_gate++;
+    }
+  if (flight_x>=24) {
+    mode=AD_PLAY;Award(14,"Four gaps, one continuous recording.",
+	  "The road east is open. The work can leave the room.");
+  }
+}
+
+U0 Key(I64 ch,I64 sc)
+{
+  I64 i,n;
+  if (ch==CH_SHIFT_ESC) {quitting=TRUE;return;}
+  if (ch==CH_ESC) {
+    if (mode==AD_PLAY || mode==AD_TITLE) quitting=TRUE;
+    else mode=AD_PLAY;
+    *command=0;walk_x=0;walk_y=0;has_target=FALSE;return;
+  }
+  if (sc==SC_F5 && mode!=AD_TITLE) {
+    Save;if (!save_error) Say("Bookmark saved.");return;
+  }
+  if (sc==SC_F9) {
+    if (!Restore) Say("No readable bookmark.");
+    return;
+  }
+  if (mode==AD_TITLE) {
+    if (ch=='r' || ch=='R') {if (!Restore) Say("No bookmark. Enter begins.");}
+    else if (ch=='\n' || ch==' ') EnterRoom(0);
+    return;
+  }
+  if (mode==AD_END) {if (ch=='\n') page^=1;return;}
+  if (mode==AD_FLIGHT) {FlightKey(ch);return;}
+  if (mode==AD_PUZZLE) {
+    if (sc==SC_CURSOR_LEFT) knob=(knob+KnobCount-1)%KnobCount;
+    if (sc==SC_CURSOR_RIGHT) knob=(knob+1)%KnobCount;
+    if (sc==SC_CURSOR_UP || ch==' ') PuzzleTurn;
+    if (sc==SC_CURSOR_DOWN) PuzzleTurn(-1);
+    if (ch=='\n') PuzzleTest;
+    return;
+  }
+  if (mode==AD_JOURNAL) {
+    if (sc==SC_CURSOR_LEFT) page=(page+AD_ROOMS-1)%AD_ROOMS;
+    if (sc==SC_CURSOR_RIGHT) page=(page+1)%AD_ROOMS;
+    return;
+  }
+  if (mode==AD_BAG) {
+    if (sc==SC_CURSOR_LEFT || sc==SC_CURSOR_RIGHT) {
+      n=1;if (sc==SC_CURSOR_LEFT) n=-1;
+      for (i=0;i<AD_ITEMS;i++) {
+	selected_item=(selected_item+n+AD_ITEMS)%AD_ITEMS;
+	if (Has(selected_item)) break;
+      }
+    }
+    if (ch=='\n' && Has(selected_item)) Say(item_names[selected_item],
+	  "Use it by approaching the appropriate machine or person.");
+    return;
+  }
+  if (mode!=AD_PLAY) return;
+  if (has_target && (sc==SC_CURSOR_LEFT || sc==SC_CURSOR_RIGHT ||
+	sc==SC_CURSOR_UP || sc==SC_CURSOR_DOWN)) {
+    walk_x=0;walk_y=0;has_target=FALSE;
+  }
+  switch (sc) {
+    case SC_F1:mode=AD_HELP;break;
+    case SC_F2:mode=AD_JOURNAL;page=journey.room;break;
+    case SC_F3:mode=AD_MAP;break;
+    case SC_CURSOR_LEFT:walk_x=-2;journey.face=1;break;
+    case SC_CURSOR_RIGHT:walk_x=2;journey.face=2;break;
+    case SC_CURSOR_UP:walk_y=-1;journey.face=3;break;
+    case SC_CURSOR_DOWN:walk_y=1;journey.face=0;break;
+  }
+  if (walk_x || walk_y) {has_target=FALSE;pending_object=-1;}
+  if (ch=='\t') {mode=AD_BAG;return;}
+  if (ch=='\n') {Command(command);*command=0;return;}
+  if (ch==CH_BACKSPACE) {n=StrLen(command);if (n) command[n-1]=0;return;}
+  if (ch==' ' && !*command) {Approach(Nearest,2);return;}
+  n=StrLen(command);
+  if (32<=ch<127 && n<62) {command[n]=ch;command[n+1]=0;}
+  if (mode!=AD_PLAY) {walk_x=0;walk_y=0;has_target=FALSE;}
+}
+
+U0 Step()
+{
+  I64 x=journey.x,y=journey.y,n,tx=target_x,ty=target_y;
+  tick++;
+  if (mode!=AD_PLAY) return;
+  if (has_target) {
+    if (walk_pos>=0 && x==PathX(walk_path[walk_pos]) &&
+	  y==PathY(walk_path[walk_pos])) walk_pos--;
+    if (walk_pos>=0) {
+      tx=PathX(walk_path[walk_pos]);ty=PathY(walk_path[walk_pos]);
+    }
+    walk_x=ClampI64(tx-x,-2,2);walk_y=ClampI64(ty-y,-1,1);
+    if (walk_x<0) journey.face=1;
+    if (walk_x>0) journey.face=2;
+    if (!walk_x && walk_y<0) journey.face=3;
+    if (!walk_x && walk_y>0) journey.face=0;
+    if (!walk_x && !walk_y) {
+      if (walk_pos>=0) {walk_pos--;return;}
+      if (walk_exit>=0) {Travel(walk_exit);walk_exit=-1;return;}
+      has_target=FALSE;n=pending_object;pending_object=-1;
+      if (n>=0) Act(n,pending_verb);
       return;
     }
-    AdBox(dc,x+18,y+75,572,166,BLACK);
-    AdText(dc,x+35,y+90,YELLOW,"TERRY'S WORK   /   ARCHIVE NOTES");
-    switch (ad.room) {
-      case 0:
-	AdText(dc,x+35,y+125,WHITE,"An Apple II at school. A Commodore 64 as a teenager.");
-	AdText(dc,x+35,y+140,WHITE,"Terry learned assembly on the 64. Its border has an address.");
-	break;
-      case 1:
-	AdText(dc,x+35,y+125,WHITE,"At ASU he studied computer systems and electrical engineering.");
-	AdText(dc,x+35,y+140,WHITE,"Terry dates his Ticketmaster work to 1990-1996.");
-	break;
-      case 2:
-	AdText(dc,x+35,y+125,WHITE,"At H.A.R.E., Terry wrote SimStructure. His TempleOS disc");
-	AdText(dc,x+35,y+140,WHITE,"contains Span, where trusses can buckle under their load.");
-	break;
-      case 3:
-	AdText(dc,x+35,y+125,WHITE,"Davis described TempleOS as an offering to God. Its charter");
-	AdText(dc,x+35,y+140,WHITE,"specifies 640 x 480 and sixteen colors.");
-        AdText(dc,x+35,y+163,LTCYAN,"Captured websites: LoseThos, May 2010. SparrowOS, Oct 2012.");
-        AdText(dc,x+35,y+177,LTCYAN,"The Temple Operating System, Dec 2013.");
-	break;
-    }
-    AdText(dc,x+35,y+204,LTCYAN,"P  Inspect photograph     N  Close notebook");
-    return;
   }
-  if (ad_mode==AD_END) {
-    AdBox(dc,x+18,y+80,572,198,BLACK);
-    AdText(dc,x+35,y+98,YELLOW,"AFTER DAVIS  /  FIELD NOTES");
-    if (!ad_page) {
-      AdText(dc,x+35,y+133,WHITE,"Terry learned assembly on a Commodore 64. At Ticketmaster");
-      AdText(dc,x+35,y+147,WHITE,"he worked with software, hardware and mechanical systems.");
-      AdText(dc,x+35,y+176,WHITE,"His operating system bore several names before TempleOS.");
-      AdText(dc,x+35,y+190,WHITE,"You can still open its source and change a running machine.");
-    } else {
-      AdText(dc,x+35,y+133,WHITE,"On August 11, 2018, Terry died after being struck by");
-      AdText(dc,x+35,y+147,WHITE,"a train in The Dalles, Oregon. He was 48.");
-      AdText(dc,x+35,y+176,LTGRAY,"The rooms and their puzzles are imagined. The work survives.");
-      for (i=0;i<4;i++)
-	AdBox(dc,x+36+i*18,y+205,12,8,DKGRAY+(YELLOW-DKGRAY)*Bt(&ad.secrets,i));
-      AdText(dc,x+118,y+205,LTCYAN,"Marginal notes");
-      if (ad.secrets==15)
-	AdText(dc,x+35,y+226,LTGRAY,"The old border still listens for its address.");
-    }
-    AdText(dc,x+35,y+251,YELLOW,"Enter  Turn page       Esc  Leave");
-    return;
+  x+=walk_x;y+=walk_y;
+  if (x<8) {journey.x=8;Travel(0);return;}
+  if (x>311) {journey.x=311;Travel(1);return;}
+  if (y<AdWalkTop(journey.room)) {
+    journey.y=AdWalkTop(journey.room);Travel(2);return;
   }
-  dc->color=LTCYAN;GrPrint(dc,x+6,y+7,"%s  /  %s",ad_years[ad.room],ad_titles[ad.room]);
-  dc->color=LTGRAY;GrPrint(dc,x+418,y+7,"AFTER DAVIS   %d/4",ad.room+1);
-  GrBlot(dc,x+ad.x-36,y+ad.y-76,ad_actor[ad_step&3]);
-  if (ad_mode==AD_BENCH)
-    AdBenchDraw(dc,x,y+24);
-  dc->color=YELLOW;GrPrint(dc,x+6,y+334,"%s",ad_stations[3*ad.room+AdSpot]);
-  if (ad.x==36 && ad.room)
-    AdText(dc,x+155,y+334,LTGRAY,"Left: previous room");
-  if (ad.bag & 1<<ad.room) {
-    dc->color=LTCYAN;GrPrint(dc,x+395,y+334,"Pocket: %s",ad_items[ad.room]);
+  if (y>190) {journey.y=190;Travel(3);return;}
+  if (AdWalkable(journey.room,x,y)) {
+    journey.x=x;journey.y=y;
+  } else if (has_target) {
+    has_target=FALSE;walk_x=0;walk_y=0;pending_object=-1;
+    Say("The path is blocked. Choose another spot.");
   }
-  AdText(dc,x+6,y+353,WHITE,ad_line);
-  AdText(dc,x+6,y+366,WHITE,ad_line2);
-  AdText(dc,x+6,y+394,LTGRAY,"Arrows walk   L look   Space use   N notebook   F5 save   Esc quit");
+  near_object=Nearest;
 }
 
-Bool AdKey(I64 ch,I64 sc)
+I64 Hit(I64 x,I64 y)
 {
-  I64 dx=0,dy=0;
-  if (ch==CH_ESC || ch==CH_SHIFT_ESC) return FALSE;
-  if (ad_mode==AD_AIR) {AdAirKey(ch,sc);return TRUE;}
-  if (ch>='0' && ch<='9') {
-    ad_code=(ad_code*10+ch-'0')%100000;
-    if (ad_code==53280) {
-      ad_border=(ad_border%15)+1;
-      AdSay("A band of color runs around the glass.");
-    }
-  }
-  if (ad_mode==AD_BOOK) {
-    if (ch=='p' || ch=='P') ad_print=!ad_print;
-    if (ch=='n' || ch=='N' || ch=='b' || ch=='B') ad_mode=ad_from;
-    return TRUE;
-  }
-  if (ad_mode==AD_WALK && (ch=='n' || ch=='N')) {
-    ad_print=FALSE;ad_from=ad_mode;ad_mode=AD_BOOK;return TRUE;
-  }
-  if (ad_mode==AD_TITLE) {
-    if (ch=='r' || ch=='R') {
-      if (!AdResume)
-	AdSay("No readable bookmark. Press Enter to begin.");
-    } else if (ch==CH_SPACE || ch=='\n') {
-      MemSet(&ad,0,sizeof(CADJourney));AdEnter(0);
-    }
-  } else if (ad_mode==AD_END) {
-    if (ch=='\n' || ch==CH_SPACE) {
-      if (ad_page++) {
-	ad_page=0;ad_mode=AD_TITLE;ad.room=0;AdSay("");
-      }
-    }
-  } else if (ad_mode==AD_BENCH) {
-    if (ch=='b' || ch=='B') ad_mode=AD_WALK;
-    else if (sc==SC_CURSOR_LEFT || ch=='a') ad_knob=(ad_knob+AdKnobs-1)%AdKnobs;
-    else if (sc==SC_CURSOR_RIGHT || ch=='d') ad_knob=(ad_knob+1)%AdKnobs;
-    else if (ch==CH_SPACE) AdTurn;
-    else if (ch=='\n') AdTest;
-  } else {
-    if (sc==SC_CURSOR_LEFT || ch=='a' || ch=='A') dx=-18;
-    if (sc==SC_CURSOR_RIGHT || ch=='d' || ch=='D') dx=18;
-    if (sc==SC_CURSOR_UP || ch=='w' || ch=='W') dy=-8;
-    if (sc==SC_CURSOR_DOWN || ch=='s' || ch=='S') dy=8;
-    if (dx<0 && ad.x==36 && ad.room) {
-      AdEnter(ad.room-1);ad.x=568;
-      AdSay("You turn back to an earlier page.");AdSave;
-    } else if (dx || dy) {
-      ad.x=ClampI64(ad.x+dx,36,568);
-      ad.y=ClampI64(ad.y+dy,255,311);
-      ad_step++;
-    } else if (ch=='l' || ch=='L') AdLook;
-    else if (ch==CH_SPACE || ch=='\n') AdUse;
-    else if (sc==SC_F5) {
-      AdSay("Bookmark tucked into the margin.");AdSave;
-    }
-  }
-  return TRUE;
+  I64 i;
+  for (i=0;i<object_count;i++)
+    if (Visible(i) && objects[i].left<=x<=objects[i].right &&
+	  objects[i].top<=y<=objects[i].bottom) return i;
+  return -1;
+}
+
+U0 Mouse(I64 x,I64 y,I64 button=0)
+{
+  I64 n;Room *tmpr=&rooms[journey.room];
+  hover_object=-1;
+  if (mode!=AD_PLAY) return;
+  x=(x-(Fs->pix_width-640)/2)/2;
+  y=(y-(Fs->pix_height-480)/2-20)/2;
+  if (!(0<=x<320) || !(0<=y<200)) return;
+  n=Hit(x,y);hover_object=n;
+  if (!button) return;
+  if (button==2) {if (n>=0) Act(n,0);return;}
+  if (x<12 && tmpr->west>=0) ExitWalk(0);
+  else if (x>307 && tmpr->east>=0) ExitWalk(1);
+  else if (148<=x<=172 &&
+	AdWalkTop(journey.room)-10<=y<=AdWalkTop(journey.room) &&
+	tmpr->north>=0) ExitWalk(2);
+  else if (y>187 && tmpr->south>=0) ExitWalk(3);
+  else if (n>=0) Approach(n,2);
+  else {pending_object=-1;Route(x,y);}
+}
+
+U0 Init()
+{
+  I64 i;
+  MemSet(&journey,0,sizeof(Journey));MemSet(rooms,0,sizeof(rooms));
+  MemSet(objects,0,sizeof(objects));object_count=0;WorldInit;
+  journey.x=160;journey.y=178;journey.visited=1;
+  for (i=0;i<4;i++) journey.order[i]=i;
+  mode=AD_TITLE;near_object=-1;selected_item=0;puzzle=0;knob=0;page=0;
+  tick=0;walk_x=0;walk_y=0;walk_count=0;walk_pos=-1;walk_exit=-1;
+  target_x=160;target_y=178;
+  pending_object=-1;pending_verb=2;hover_object=-1;border=BLUE;
+  flight_x=0;flight_y=5;flight_speed=0;flight_gate=0;
+  has_target=FALSE;quitting=FALSE;save_error=FALSE;*command=0;
+  Say("Enter begins a new journey. R reads your last bookmark.");
 }
 
 U0 AfterDavis()
 {
-  I64 i,sc,ch;
-  U8 name[STR_LEN];
+  I64 msg,arg1,arg2,sc;F64 next;
   SettingsPush;
+  scene=NULL;frame=NULL;
   try {
-    Cd(__DIR__);
-    ad_photo=GRRead("Art/Print.GR");
-    if (!ad_photo) throw('Artwork');
-    for (i=0;i<4;i++) {
-      StrPrint(name,"Art/%s.GR",ad_rooms[i]);ad_bg[i]=GRRead(name);
-      StrPrint(name,"Art/Terry%d.GR",i);ad_actor[i]=GRRead(name);
-      if (!ad_bg[i] || !ad_actor[i]) throw('Artwork');
-    }
     AutoComplete;WinBorder;WinMax;DocCursor;DocClear;FlushMsgs;
-    ad_mode=AD_TITLE;ad.room=0;ad_step=0;ad_code=0;ad_border=0;AdSay("");
-    Fs->draw_it=&AdDraw;
-    do {
-      ch=GetKey(&sc);
-    } while (AdKey(ch,sc.u8[0]));
+    Init;scene=DCNew(320,200);frame=DCNew(640,480);
+    Paint;Fs->draw_it=&DrawIt;next=tS;
+    while (!quitting) {
+      while (msg=ScanMsg(&arg1,&arg2,1<<MSG_KEY_DOWN+1<<MSG_KEY_UP+
+	    1<<MSG_MS_L_DOWN+1<<MSG_MS_R_DOWN+1<<MSG_MS_MOVE)) {
+	sc=arg2.u8[0];
+	if (msg==MSG_KEY_DOWN) Key(arg1,sc);
+	if (msg==MSG_KEY_UP) {
+	  if (sc==SC_CURSOR_LEFT || sc==SC_CURSOR_RIGHT) walk_x=0;
+	  if (sc==SC_CURSOR_UP || sc==SC_CURSOR_DOWN) walk_y=0;
+	}
+	if (msg==MSG_MS_L_DOWN) Mouse(arg1,arg2,1);
+	if (msg==MSG_MS_R_DOWN) Mouse(arg1,arg2,2);
+	if (msg==MSG_MS_MOVE) Mouse(arg1,arg2);
+      }
+      if (tS>=next) {Step;Paint;next=tS+0.05;}
+      Sleep(5);
+    }
+    if (mode!=AD_TITLE) Save;
   } catch
     PutExcept;
-  SettingsPop;
-  DCDel(ad_photo);ad_photo=NULL;
-  for (i=0;i<4;i++) {
-    DCDel(ad_bg[i]);ad_bg[i]=NULL;
-    DCDel(ad_actor[i]);ad_actor[i]=NULL;
-  }
+  SettingsPop;DCDel(scene);DCDel(frame);scene=NULL;frame=NULL;
 }
 
 AfterDavis;
