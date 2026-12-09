@@ -41,14 +41,9 @@ Checks (Node, ffmpeg/ffprobe and Chromium installed):
 npm run test:clip
 HOLYC_WASM=/path/to/HolyC-wasm node Apps/Search/Clip/Test/Native.mjs
 HOLYC_WASM=/path/to/HolyC-wasm node Apps/Search/Clip/Test/MkvNative.mjs
-node Apps/Search/Clip/Test/Archive.mjs
-node Apps/Search/Clip/Test/Archive.mjs mkv
-node Apps/Search/Clip/Test/Archive.mjs webm
-node Apps/Search/Clip/Test/Live.browser.mjs
 ```
 
-The archive commands read real videos over HTTP; they are optional network
-checks. Native verification requires QEMU/KVM or the oracle's TCG alternative and
+Native verification requires QEMU/KVM or the oracle's TCG alternative and
 the independently pinned V5.03 oracle inputs described in HolyC-wasm.
 
 The generated fixture has H.264 B-frames, periodic keyframes and AAC priming.
