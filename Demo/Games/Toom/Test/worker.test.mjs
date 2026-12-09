@@ -3,7 +3,6 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {gunzipSync} from 'node:zlib';
 import {FreedoomRead,root} from './Assets.mjs';
 import {ToomReader,ToomSources} from './Package.mjs';
 
@@ -12,7 +11,6 @@ const {HemuBoot,ReadyWait,FramesWait,Sleep,TextRow}=await import(pathToFileURL(r
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const game=resolve(process.env.GAME_DIR||resolve(root,'Demo/Games/Toom'));
 const finale=!!process.env.FINALE,progression=!!process.env.PROGRESSION;
-const startup=process.env.STARTUP?JSON.parse(readFileSync(process.env.STARTUP)):null;
 assert(!(finale&&progression));
 const names=ToomSources(ToomReader(game));
 const files=names.map(n=>({path:`C:/TOOM/${n}`,bytes:readFileSync(resolve(game,n))})).concat([
@@ -20,8 +18,7 @@ const files=names.map(n=>({path:`C:/TOOM/${n}`,bytes:readFileSync(resolve(game,n
   {path:'C:/TOOM/TMDATA.BIN',bytes:readFileSync(resolve(game,'TMDATA.BIN'))}]);
 const probe=readFileSync(resolve(root,'Demo/Games/Toom/Test/Worker.HC'),'latin1')+'\n'+readFileSync(new URL('AudioWorker.HC',import.meta.url),'latin1')+
   (progression||finale?'\n'+readFileSync(new URL('ProgressWorker.HC',import.meta.url),'latin1'):'')+
-  (finale?'\n'+readFileSync(new URL('FinaleWorker.HC',import.meta.url),'latin1'):'')+
-  (startup?'\n'+readFileSync(new URL('StartupWorker.HC',import.meta.url),'latin1'):'');
+  (finale?'\n'+readFileSync(new URL('FinaleWorker.HC',import.meta.url),'latin1'):'');
 const out=resolve(process.env.OUT||'/tmp/toom-workers');mkdirSync(out,{recursive:true});
 const fileHashes=Object.fromEntries(files.map(f=>[f.path,hash(f.bytes)]));
 const runtimeNames=['hemu/holyc-wasm/Apps/HEMU/Kernel/Jit.js','hemu/holyc-wasm/Apps/HEMU/Kernel/HemuWorker.js','hemu/holyc-wasm/Apps/HEMU/Kernel/HemuSmpWorker.js',
@@ -89,29 +86,6 @@ for(const count of cores) {
     const readyStart=performance.now();
     await Done('weapon-ready','TmWorkerWeaponReady;');
     const weaponReadyMs=performance.now()-readyStart;
-    if(process.env.READY_ONLY) {
-      const marks=[];
-      if(startup) {
-        await Done('startup-save','TmWorkerStartup;');
-        h.Post({cmd:'exportDisk'});
-        const saved=await Wait(m=>m.cmd==='exportResult'&&m.kind==='disk',60000);
-        assert(saved.ok,saved.msg);
-        const {makeDisk,fat32Read}=await import(pathToFileURL(resolve(web,'hemu/holyc-wasm/Apps/HEMU/Kernel/QCow2.js')));
-        const bytes=Buffer.from(fat32Read(await makeDisk(gunzipSync(saved.buf)),'TOOM','STARTUP.BIN'));
-        assert.equal(bytes.length,256*8);
-        writeFileSync(resolve(out,`startup-${count}.bin`),bytes);
-        const start=bytes.readDoubleLE(0);assert(start>0);
-        for(let i=0;i<startup.labels.length;i++) {
-          const stamp=bytes.readDoubleLE(i*8);
-          marks.push({label:startup.labels[i],microseconds:stamp?Math.round((stamp-start)*1000000):null});
-        }
-        assert(marks.every(m=>m.microseconds!==null&&m.microseconds>=0),'Every startup stage ran.');
-      }
-      const result={cores:count,wasmSha256,runtimeHashes,fileHashes,firstFrameMs,weaponReadyMs,
-        startup:startup&&{...startup,marks},probeSha256:hash(Buffer.from(probe,'latin1')),probe:h.last.probe};
-      results.push(result);writeFileSync(resolve(out,`ready-${count}.json`),JSON.stringify(result,null,2));
-      break;
-    }
     const beforeSound=h.msgs.length;
     SendKeys([0x1D]);
     try {await Done('native-fire','TmWorkerFire;');}finally {SendKeys([0x9D]);}
