@@ -293,104 +293,49 @@ BSD license.
 
 ## Native regression checks
 
-Set `HOLYC_WASM` to the compiler checkout containing `tests/oracle/Qemu.mjs`.
-The oracle compiles and runs these sources in original TempleOS V5.03 under
-QEMU with a private disk; it does not compile them with HolyC-wasm.
+`Demo/Games/Toom/Test/Chk.mjs` runs every check. Its table has one row per
+check: the row builds the HolyC source (`ToomText()` or a filtered package,
+the probe files in `Test`, any `#define` shims) and the files the probe reads
+from `C:/ORACLE`, usually a packed reference that an `XxxRef.mjs` builds from
+pinned upstream C, from the real Freedoom maps or from an independent host
+reader. It then states what must hold: the line original TempleOS must print,
+and the HolyC condition or the globals HEMU must see. Folding the old
+per-check runners into the table changed no composed source, so each
+`sourceSha256` in the evidence files still names the source its row builds.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/io.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/map.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/sector-index.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/sector.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/door.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/floor.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/floor-links.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/movers.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/teleport.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/teleport-map.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/switch.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/light.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/light-map.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/hazard.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/special-use.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/special-dispatch.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/think-order.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/think.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/think-map.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/clock-order.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/clock.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/enemy-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/noise.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/enemy.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/chase-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/walk-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/chase.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/projectile-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/projectile.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/combat-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/combat.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/effect-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/effect.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/fat-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/fat.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/pain-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/pain.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/place.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/tracer-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/tracer.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/position.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/vile-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/vile.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/fire-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/fire.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/boss-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/boss.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/ending-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/ending.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/awake.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/awake-real.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/spit.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/spit-real.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/cube.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/cube-real.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/cube-map.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/action.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/action-real.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/level.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/level-alloc.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/setup.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/input.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/overlay.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/screen.test.mjs > /tmp/toom-screen.json
-BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web REFERENCE=/tmp/toom-screen.json node Demo/Games/Toom/Test/screen.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/level-maps.test.mjs > /tmp/toom-level-maps.json
-BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web REFERENCE=/tmp/toom-level-maps.json node Demo/Games/Toom/Test/level-maps.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/anim.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm OUT=/tmp/toom-surfaces.json node Demo/Games/Toom/Test/surface-draw.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web REFERENCE=/tmp/toom-surfaces.json node Demo/Games/Toom/Test/surface-draw.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/patch.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/texture.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/state.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/math.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/sprite.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/mask.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/collision.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/world.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/contact.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/movement.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/path.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/slide.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/motion.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/attack.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/damage.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/items.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/impact.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/weapon.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/player.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/blast.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/sight.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm ALL=1 node Demo/Games/Toom/Test/draw.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs
+BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs map fire fire-decisions
+node Demo/Games/Toom/Test/Chk.mjs --list
 ```
+
+Run it from the repository root, where HEMU finds `hemu/Kernel`. The QEMU
+backend (the default) compiles and runs each source in original TempleOS V5.03
+under QEMU with a private disk, through `tests/oracle/Qemu.mjs` in HolyC-wasm;
+it does not compile them with HolyC-wasm. The HEMU backend runs the same source
+in this site's emulator. Each check runs in its own process and `JOBS=4` runs
+four at once. Every check prints `PASS` or `FAIL` with the composed source's
+hash and its time, and the run ends with one line such as
+`CHK qemu 125 PASS 0 FAIL 6 SKIP 1900 S`. `CHK_OUT` (default `/tmp/toom-chk`)
+keeps each result as `NAME-qemu.json` or `NAME-hemu.json`. The checks that
+record a trace (`screen`, `level-maps`, `respawn-maps`, `play-alloc`) compare
+their HEMU trace with `NAME-qemu.json` when a native run left one there.
+
+Eleven rows are standalone drivers that need several sources, a built module,
+real workers or Chromium: `draw`, `play-audio`, `module`, `module-build`,
+`module-worker`, `module-browser`, `worker`, `browser`, `games-window`,
+`speaker-worker` and `surface-draw`. Chk.mjs runs each as it is, so its own
+variables (`ALL=1`, `CORES=1`, `FINALE=1`, `MODULE=...`) still apply. A row
+made for one backend is skipped on the other, and a row that needs `MODULE`
+is skipped without it.
+
+A plain check and its `-decisions` sibling cover different ground. The
+decisions probe stubs sight, spawning and sound so that each decision can be
+compared field by field with the original C. The plain probe runs the composed
+engine with real sight, collision and spawning, and adds failing callbacks,
+stale handles and heap cleanup that the C witness cannot express. The `-real`
+and `-map` checks use authored map geometry.
 
 The I/O check exercises 526 overlapping and repeated byte ranges, including
 short headers followed by multi-cluster bodies, with guarded buffers.
@@ -741,19 +686,6 @@ gameplay, display-frame performance or parity with every hypervisor.
 The design and audit are recorded in `untangle/survey/toom.md` in the parent
 workspace. Measured evidence is recorded there as each stage is completed.
 
-## Native renderer preview
-
-```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/preview.mjs
-```
-
-This compiles the current sources in original TempleOS and writes
-`/tmp/toom-E1M1.png`. Set `MAP=E2M3` or `OUT=/path/view.png` as needed. It renders
-the medium-skill game after 16 real simulation tics, including the raised weapon
-and live actors. The preview uses the same GameNew/GameTick/GameDraw entry points
-as the developing host. It exports one frame and provides no interactive
-window, HUD or sound; it must not be presented as the completed game.
-
 ## Native and HEMU renderer comparison
 
 ```sh
@@ -825,15 +757,11 @@ unfocused windows reuse their last frame until their status changes. The HUD rep
 health, armor, ammo, keys and level counts using TempleOS text drawing.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/play.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/window.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/play-create.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/play-alloc.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm HOST=1 node Demo/Games/Toom/Test/preview.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs play window play-create play-alloc
 ```
 
-Use `BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web` for the four matching
-HEMU checks. They exercise native code through the guest's real compiler and
+Use `BACKEND=hemu TEMPLEOS_WEB=/path/to/TempleOS-Web` to run the four
+on HEMU. They exercise native code through the guest's real compiler and
 APIs. The development host fixture checks held input, focus, pause, two normal
 exits and an exception exit in an actual spawned task. It invokes the registered
 native draw callbacks directly as well as verifying their restoration; this
@@ -855,9 +783,7 @@ exits and fresh relaunch. It uses Node workers; browser DOM keyboard routing is 
 TEMPLEOS_WEB=/path/to/built/TempleOS-Web node Demo/Games/Toom/Test/worker.test.mjs
 ```
 
-Set `CORES=1` or `CORES=4` to select one mode; the default checks both.
-`READY_ONLY=1 CORES=1` records cold-readiness diagnostics and skips the
-functional checks; it is not a qualification run. Raw VGA
+Set `CORES=1` or `CORES=4` to select one mode; the default checks both. Raw VGA
 frames, palette metadata and result JSON go to `OUT` (default
 `/tmp/toom-workers`). `worker-evidence.json` records the earlier input-only
 checkpoint; `play-audio-evidence.json` records the current audio binding. Real keyboard testing caught a previous
@@ -902,17 +828,16 @@ inherit an old sound. Level replacement drops old logical channels.
 
 | Check | Scope | Evidence |
 | --- | --- | --- |
-| `sound.test.mjs` | Both official sound sets, all tone bytes and malformed streams against pinned original C | `sound-evidence.json` |
-| `speaker.test.mjs`, `speaker-task.test.mjs` | 1,000 clock cases and real PIT/task ownership, pause, mute and cleanup | `speaker-evidence.json` |
-| `sound-bank.test.mjs` | 218 real-WAD lookups and 24 allocation/read/format failures | `sound-bank-evidence.json` |
-| `audio.test.mjs` | 768 channel cases and 720 distance cases against original C | `audio-evidence.json` |
-| `audio-live.test.mjs` | 108 synthetic effect cases and ten ownership/failure cases | `audio-live-evidence.json` |
-| `sound-scene.test.mjs` | 24,879 sector origins across 68 maps and 39 world/level lifecycle cases | `sound-scene-evidence.json` |
-| `play-audio.test.mjs` | Actual native host, both exits, focus/pause, renderer fault, two constructor failures and failed song creation | `play-audio-evidence.json` |
+| `sound` | Both official sound sets, all tone bytes and malformed streams against pinned original C | `sound-evidence.json` |
+| `speaker`, `speaker-task` | 1,000 clock cases and real PIT/task ownership, pause, mute and cleanup | `speaker-evidence.json` |
+| `sound-bank` | 218 real-WAD lookups and 24 allocation/read/format failures | `sound-bank-evidence.json` |
+| `audio` | 768 channel cases and 720 distance cases against original C | `audio-evidence.json` |
+| `audio-live` | 108 synthetic effect cases and ten ownership/failure cases | `audio-live-evidence.json` |
+| `sound-scene` | 24,879 sector origins across 68 maps and 39 world/level lifecycle cases | `sound-scene-evidence.json` |
+| `play-audio` | Actual native host, both exits, focus/pause, renderer fault, two constructor failures and failed song creation | `play-audio-evidence.json` |
 
-Run native component checks with `HOLYC_WASM=/path/to/HolyC-wasm node
-Demo/Games/Toom/Test/<check>`. The first six also support `BACKEND=hemu
-TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web`. The Play audio check uses the
+Run them with `node Demo/Games/Toom/Test/Chk.mjs sound speaker ...`. The
+first six also run with `BACKEND=hemu`. The Play audio check uses the
 original TempleOS oracle. Its window case uses a long synthetic clip to
 exercise silence/restoration independently of a short real effect ending.
 The decoder/metadata proofs retain their original GPL notices and hashes;
@@ -933,9 +858,8 @@ TempleOS, while earlier frozen HEMU workers delivered only 140/420 on one core
 and 125/420 on four cores under load. A private cooperative-yield experiment
 improved those counts but did not establish zero rendering cost and remains
 unadopted. `speaker-render-evidence.json` retains those exact historical inputs;
-`speaker-render.test.mjs` and `speaker-worker.test.mjs` rerun the diagnostic.
-`GAME_DIR`/`YIELD_MS` select a private candidate; `speaker-timing.test.mjs`
-compares it with the current source in fresh native tasks.
+the `speaker-render` and `speaker-worker` checks rerun the diagnostic, and
+`GAME_DIR`/`YIELD_MS` select a private candidate.
 
 The site's worker sends frequency messages without guest event timestamps.
 Nonzero browser PCM plus pause/exit silence proves audible delivery and
@@ -945,15 +869,15 @@ qualification is implied by the current audio host.
 
 ## WAD range ownership
 
-`wad-lock.test.mjs` checks a native FAT file with seven fragmented links,
+The `wad-lock` check checks a native FAT file with seven fragmented links,
 byte guards, caller-owned locks and all 16 injected read-failure paths. Both
 original TempleOS and frozen HEMU pass its 26 cases. The existing independent
 Freedoom byte corpus also passes 1,578 reads across 526 ranges. Commands:
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/wad-lock.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/wad-lock.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/io.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs wad-lock
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs wad-lock
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs io
 ```
 
 `wad-lock-evidence.json` records the exact native source and runtime. A drive
@@ -972,10 +896,8 @@ owner used by restart. Health, armor, ammunition and weapons carry forward;
 keys, temporary powers and level-local visual effects are cleared.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/route.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/intermission.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/route.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/intermission.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs route intermission
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs route intermission
 ```
 
 The native and HEMU checks compare 212 routing/history cases and 92,160
@@ -988,8 +910,7 @@ native presentation and next-level ownership. Intermission music remains
 unfinished.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/intermission-gr.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/intermission-alloc.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs intermission-gr intermission-alloc
 ```
 
 The art check draws 421 screens in original TempleOS: every map that ends in
@@ -1011,13 +932,13 @@ rejected instead of reusing a stale target.
 
 `TmStory.HC` reads the small authored DEHACKED text lump into one owned buffer.
 It retains level/cast names, ending text/background names and par times for both
-Freedoom phases. The native/frozen-HEMU `story.test.mjs` checks 27 cases, 296
+Freedoom phases. The native/frozen-HEMU `story` check covers 27 cases, 296
 strings, ten malformed inputs and four allocation/read failures against
 unchanged pinned Chocolate Doom text-reader functions. Exact evidence and
 limits are in `story-evidence.json`. The host uses these titles and pars and
 shows authored ending text at the supported finale boundaries.
 
-`progress.test.mjs` checks actual authored exit actions, inventory carry,
+The `progress` check covers actual authored exit actions, inventory carry,
 held-key/focus/pause behavior, E1M2's first native frame, a failed replacement
 with retry, E1M3's secret route through E1M9 and its E1M4 return, and the E1M8
 endpoint. Original TempleOS and frozen HEMU agree on eight cases and the exact
@@ -1025,8 +946,8 @@ statistics image hash. The complete constructor sweep also passes all 1,022
 injected failure points.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/progress.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/progress.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs progress
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs progress
 PROGRESSION=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/worker.test.mjs
 PROGRESSION=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/browser.test.mjs
 ```
@@ -1054,8 +975,8 @@ and `F_Ticker` routines across 120 scenarios, with 64 invalid endpoints rejected
 before changing the prior state. `finale-evidence.json` records the scope.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/finale.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/finale.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs finale
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs finale
 ```
 
 This component reports transitions; the host connects artwork and cast
@@ -1071,15 +992,11 @@ The cleanup fixture passes 181 allocation/read failures plus cached-image and
 sound-callback retry cases. Exact evidence is in `finale-gr-evidence.json`.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/finale-gr.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/finale-alloc.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/finale-gr.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/finale-alloc.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm EPISODE=3 STAGE=1 TIC=1210 node Demo/Games/Toom/Test/finale-preview.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs finale-gr finale-alloc
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs finale-gr finale-alloc
 ```
 
-The preview command exports an actual native frame. `EPISODE=1 STAGE=0
-TIC=3000` shows the completed first-episode text. `Load` includes the finale
+`Load` includes the finale
 components and `Play` publishes their completed frames through its existing
 front/back CDC ownership boundary.
 
@@ -1092,8 +1009,8 @@ are covered; an absent sound callback produces the same animation. Exact
 evidence is in `cast-evidence.json`.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/cast.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/cast.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs cast
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs cast
 ```
 
 Cast artwork and authored names have their own proof below. The component
@@ -1106,14 +1023,11 @@ see/attack/death frame for all 17 cast entries plus explicit mirrored scenes.
 The cleanup gate covers all 84 allocation/read failures along initial
 background/font/sprite construction, with no heap, file or drive-lock leaks.
 The prior 154 finale scenes remain exact. Evidence is in
-`cast-gr-evidence.json`; the actual native preview uses the TempleOS palette.
+`cast-gr-evidence.json`.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/cast-gr.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/cast-alloc.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/cast-gr.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/cast-alloc.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm ACTOR=14 node Demo/Games/Toom/Test/cast-preview.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs cast-gr cast-alloc
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs cast-gr cast-alloc
 ```
 
 This is the commercial Phase 2 cast. Phase 1 has no cast endpoint and omits
@@ -1130,8 +1044,8 @@ new continuation commands. This controlled owner-boundary fixture is not a
 player walkthrough of every map.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/finale-play.test.mjs
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/finale-play.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs finale-play
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs finale-play
 FINALE=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/worker.test.mjs
 FINALE=1 TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/browser.test.mjs
 ```
@@ -1149,27 +1063,6 @@ reviewed screenshots and bounded claims are in `finale-play-evidence.json`.
 A cast pause OCR failure was corrected by observing native pause/tic state;
 transparent text over artwork is not a reliable input for the plain-screen
 text decoder. The product pixels were kept unchanged.
-
-`Demo/Games/Toom/Test/startup.mjs` creates a private instrumented copy of the native
-package. Its markers separate file compilation, object/asset construction and
-the first render. Production game sources are not changed. Native stamps are
-saved through FileWrite and read back from the production worker's disk export.
-The original TempleOS mode launches the same private files but stops after
-PlayNew/PlayDel instead of entering an interactive window.
-
-```sh
-TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web CORES=1 node Demo/Games/Toom/Test/startup.mjs
-TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web CORES=4 node Demo/Games/Toom/Test/startup.mjs
-BACKEND=qemu HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/startup.mjs
-```
-
-The initial Phase 1 diagnostics attribute most cold startup time to compiling
-the package: 4.84/5.94 seconds on the one/four-worker frozen 09109b0 runs, versus
-0.41 seconds in the original TempleOS run. Construction took 0.34/0.35 seconds
-and the first frame 0.86/1.00 seconds in those worker samples. These are
-instrumented, uncontrolled-load observations, not performance acceptance or a
-controlled comparison of host speed. `startup-evidence.json` retains all stage
-stamps, source/runtime/asset hashes and the narrower native fixture scope.
 
 For optional native compilation, include `Build.HC` once in TempleOS, then
 include `RunBin.HC` to launch the resulting `Toom.BIN`. Keep the source package,
@@ -1198,23 +1091,10 @@ module loads in a separate native task; its entry passes the quoted package
 directory explicitly because a new native task starts in Home. The browser's
 own temporary launch task and the module task both disappear on exit.
 
-The historical prototype measurement in `module-evidence.json` predates the
-shared `SpeakerTaskEnd` callback. Its timings apply only to its recorded source
-and binary. The final native `Build.HC` path uses unmodified included game files;
-`native-module-evidence.json` records its separate correctness checks. A final
-matched startup comparison remains pending.
-
-`module-speed.mjs` compares uninstrumented source and module launches in fresh
-machines, with the same installed files and task ownership. Three alternating
-pairs per core mode gave median first-frame times of 6.58/3.43 seconds on one
-core and 7.86/3.07 seconds on four cores (source/module). Median time from launch
-to a displayed shot was 11.08/6.81 and 11.66/6.93 seconds respectively. Peer CPU
-work was held; independent host-load samples are retained. This establishes a
-cold-start improvement for that prototype on the measured host, not sustained gameplay speed or a
-universal hardware guarantee. `module-evidence.json` binds every included game
-source, AOT header, loader, binary, asset, compiler/engine revision, runtime file
-and measurement driver. Ordinary `Run.HC` remains unchanged; no catalog entry
-has been promoted.
+`module-evidence.json` keeps the record of the earlier module prototype,
+which `module-build.test.mjs` reads. The final native `Build.HC` path uses
+unmodified included game files; `native-module-evidence.json` records its
+correctness checks.
 
 Nightmare respawn checks compile the pinned original `P_MobjThinker` and
 `P_NightmareRespawn` C routines into an independent witness. 3,034 cases compare
@@ -1226,10 +1106,8 @@ all 36 maps and compares the complete native trace with HEMU; it does not stand
 in for a playthrough. `respawn-evidence.json` binds the exact inputs and results.
 
 ```sh
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/respawn-decisions.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/respawn.test.mjs
-HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/respawn-maps.test.mjs > /path/to/native.json
-BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web REFERENCE=/path/to/native.json node Demo/Games/Toom/Test/respawn-maps.test.mjs
+HOLYC_WASM=/path/to/HolyC-wasm node Demo/Games/Toom/Test/Chk.mjs respawn-decisions respawn respawn-maps
+BACKEND=hemu TEMPLEOS_WEB=/path/to/frozen/TempleOS-Web node Demo/Games/Toom/Test/Chk.mjs respawn-maps
 ```
 
 Dynamically spawned monsters retain the original zeroed map-spawn record, so a
