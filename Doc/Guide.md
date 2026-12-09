@@ -356,9 +356,7 @@ node Apps/Chat/Presence.test.mjs
 node Apps/Chat/Chat.test.mjs
 node Apps/Chat/ChatWorker.test.mjs     # the chat Worker in wrangler dev, on this machine only (needs npx)
 node Apps/Games/HolyCraft.test.mjs
-node Apps/Games/GameCapture.test.mjs
 node hemu/holyc-wasm/tests/worker-input.mjs
-node Apps/Games/GameView.test.mjs
 node Apps/Editor/NativeProject.test.mjs
 node Adam/FrameBuf.test.mjs
 node Demo/Games/GamesVerify.mjs
@@ -399,12 +397,10 @@ Deleting this site's saved data resets C:, the saved machine, window positions,
 settings and editor drafts on refresh. Open tabs stop using the deleted machine
 and must be refreshed. Clearing only cached downloads preserves these saves.
 
-Checks: `node Adam/Persistence.browser.mjs` (also with `CORES=4`) covers automatic sharing and return to local delivery, opt-out disk protection, session opt-in/opt-out, and layout persistence. `node Apps/Disk/Checkpoint.browser.mjs` covers frame/input progress during compression, concurrent writes, automatic follow-up saves and visibility changes. `node Apps/Disk/AutoSave.browser.mjs` exercises actual guest file writes,
+Checks: `node Apps/Disk/AutoSave.browser.mjs` exercises actual guest file writes,
 restart, tab close/reopen and multiple tabs with one and four cores;
 `node Apps/Disk/Storage.browser.mjs` checks exact sector restoration, replacement
-and transaction failure. `node Apps/Disk/StorageClear.browser.mjs` checks deletion
-and immediate refresh with saved RAM, C: files and surviving tabs;
-`node Adam/StorageClear.browser.mjs` checks layouts and drafts, including pending saves.
+and transaction failure.
 
 ### Choosing checks
 

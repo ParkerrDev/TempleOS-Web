@@ -24,7 +24,3 @@ Format reference: [QEMU qcow2 specification](https://www.qemu.org/docs/master/in
 `Apps/Disk/Snapshot.browser.mjs` confirms rejected disk imports preserve the active
 page and leave no reload record. `Apps/Disk/DiskImport.browser.mjs` checks worker
 imports against delayed/default loads on one and four cores.
-
-`node Apps/Disk/Test/Stock.mjs` additionally compares every sector of the stock
-256 MiB TempleOS image with a fresh `qemu-img` raw conversion and prints both
-image hashes. This optional check requires QEMU and uses a temporary directory.
