@@ -1,5 +1,9 @@
 import {KEY} from './Keyboard.js';
 import {TouchControls} from './TouchCtrls.js';
+import {TouchKeys,TouchPress} from './TouchKeys.js';
+
+const phone=()=>document.documentElement.classList.contains('phone'),
+  coarse=matchMedia('(pointer:coarse)');
 
 export function MobileInput({frame,target})
 {
@@ -49,9 +53,41 @@ export function MobileInput({frame,target})
     controls.classList.toggle('input-docked',!!dock);
     layout();
   }
-  document.getElementById('tKb').addEventListener('click',()=>{
+  function deviceKeys()
+  {
     sync();textTarget=current.keys();input.focus({preventScroll:true});
-  });
+  }
+  //A phone types on its own screen keyboard, every key at once under the
+  //screen; elsewhere the button opens the device's keyboard.
+  const tkeys=document.getElementById('tkeys'),kb=document.getElementById('tKb'),
+    keyButtons=TouchKeys(tkeys,deviceKeys);
+  function showKeys(on)
+  {
+    tkeys.hidden=!on;
+    frame.classList.toggle('keys-open',on);
+    kb.setAttribute('aria-expanded',String(on));
+    kb.title=on?'Close keyboard':'Open keyboard';
+    kb.setAttribute('aria-label',kb.title);
+    if(!on)dispatchEvent(new Event('touchkeys-hide'));
+    canvas.parentElement.dispatchEvent(new Event('winsize'));
+  }
+  TouchPress(kb,()=>showKeys(tkeys.hidden),phone);
+  kb.addEventListener('click',()=>{if(!phone())deviceKeys();});
+  TouchPress(document.getElementById('tMenu'),()=>document.getElementById('mobileMenu').click());
+  //The page never moves on a phone: it is as tall as what the phone shows, and
+  //a keyboard that scrolls it to an input is scrolled back.
+  function viewport()
+  {
+    const vv=window.visualViewport,root=document.documentElement;
+    if(!phone()||!vv){root.style.removeProperty('--app-h');return;}
+    root.style.setProperty('--app-h',Math.round(vv.height*vv.scale)+'px');
+    if(scrollX||scrollY)scrollTo(0,0);
+  }
+  //A touch selects and calls out nothing but text in an input.
+  const editable=t=>(t?.nodeType===3?t.parentElement:t)?.closest?.(
+    'input,textarea,select,[contenteditable]:not([contenteditable="false"])');
+  for(const name of ['selectstart','contextmenu'])
+    document.addEventListener(name,e=>{if(coarse.matches&&!editable(e.target))e.preventDefault();});
   input.addEventListener('beforeinput',event=>{
     if(event.isComposing)return;
     if(event.inputType==='insertText'&&event.data)
@@ -75,9 +111,11 @@ export function MobileInput({frame,target})
   document.addEventListener('pointerdown',event=>{
     if(event.target===canvas||event.target===target().canvas)sync();
   },true);
-  window.visualViewport?.addEventListener('resize',layout);
-  window.visualViewport?.addEventListener('scroll',layout);
-  addEventListener('resize',layout);
+  for(const name of ['resize','scroll'])
+    window.visualViewport?.addEventListener(name,()=>{viewport();layout();});
+  addEventListener('resize',()=>{viewport();layout();});
   new ResizeObserver(layout).observe(controls);
+  viewport();
   sync();
+  return keyButtons;
 }

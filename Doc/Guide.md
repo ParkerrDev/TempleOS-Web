@@ -37,8 +37,14 @@ and native Take Tour question.
   order of Adam/God and seeded by the browser, and Terry's God Song and God Doodle opened in TempleOS.
 - **Chat** - talk with everyone else on the site. It opens in the corner without darkening the
   desktop, so the OS stays usable beside it, and the Menu counts new messages while it is shut.
-- On phones: an on‑screen joystick + L/R mouse buttons + a keyboard summon button appear,
-  and the function/modifier key bar works by touch.
+- On phones the screen comes first: the site's header, footer and window borders go, TempleOS
+  fills the width (portrait) or the height (landscape) at 4:3 on black, and the page never
+  scrolls or moves. The touch deck sits under the screen, or either side of it in landscape:
+  a joystick that crawls near its centre, a pad whose arrows step the pointer one guest pixel a
+  tap and speed up while held (its centre clicks), L and R, Menu and the keyboard button. The
+  keyboard shows every key at once in five rows, with F1 to F12 and the navigation keys on Fn,
+  and its Fn row keeps a key for the phone's own keyboard. A touch selects nothing outside a
+  text input. `node Adam/TouchCtrls.browser.mjs` checks all of this in portrait and landscape.
 
 Terry Search favors browser formats (MP4, WebM and Ogg video) before other formats, retaining the selected relevance or date order within each group. The player offers a playable copy when the catalog matches a source video ID or an identical full transcript of over 500 characters, with durations within two seconds. Matching titles alone are not enough. `node Apps/Search/VideoListMk.mjs` regenerates these links from the transcript corpus. The player keeps the requested timestamp when switching copies; conversion remains available for originals without a matching copy. Transcript opens the current recording in Terry Search, including after video navigation. Watching alone does not load transcripts.
 
@@ -380,7 +386,7 @@ file round trips and pending-download races.
 
 The editor uses native TempleOS keyboard decoding and cooperative tasks when a program needs them. `npm run test:editor` checks extended keys, modifiers, held-state release, queue overflow, blocked-input wakeups, child failures and worker-load errors in the actual browser worker. Unsupported blocking APIs fail before program initialization.
 
-The Keys window routes presses to the active HolyC preview or TempleOS. Each release goes back to the program that accepted the press; physical and on-screen holds share ownership. Mobile keys stay above dialogs, and focus loss clears both held keys and latched modifiers. The browser editor check includes actual touch taps and legacy preview input.
+The Keys window routes presses to the active HolyC preview or TempleOS. Each release goes back to the program that accepted the press; physical and on-screen holds share ownership. A phone's keyboard (`Adam/TouchKeys.js`) routes the same way. Mobile keys stay above dialogs, and focus loss clears both held keys and latched modifiers. The browser editor check includes actual touch taps and legacy preview input.
 
 ### Automatic C: saving
 

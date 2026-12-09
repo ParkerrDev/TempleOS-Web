@@ -205,16 +205,19 @@ try {
     localStorage.setItem("templeos.windraw",'{"native":true,"scale":2}');
   });
   await mobile.goto("http://localhost:8199/",{waitUntil:"load"});
-  await mobile.locator("#frame .wdraw").waitFor();
-  const still=await mobile.locator("#frame .wdraw").evaluate(function (c) {
+  //A phone's screen has no window chrome; the tool windows keep theirs.
+  await mobile.locator("#frame .wdraw").waitFor({state:"attached"});
+  assert.equal(await mobile.locator("#frame .wdraw").isVisible(),false);
+  await mobile.locator("#tMenu").click();
+  await mobile.locator("#settingsBtn").click();
+  await mobile.locator("#settingsWin .wdraw").waitFor();
+  const still=await mobile.locator("#settingsWin .wdraw").evaluate(function (c) {
     return c.toDataURL();
   });
   await mobile.waitForTimeout(250);
-  assert.equal(await mobile.locator("#frame .wdraw").evaluate(function (c) {
+  assert.equal(await mobile.locator("#settingsWin .wdraw").evaluate(function (c) {
     return c.toDataURL();
   }),still,"reduced motion freezes native blinking and title scrolling");
-  await mobile.locator("#mobileMenu").click();
-  await mobile.locator("#settingsBtn").click();
   assert.equal(await mobile.locator("#windowScale").inputValue(),"2");
   assert.equal(await mobile.locator("#settingsWin").evaluate(w=>getComputedStyle(w).borderLeftWidth),"16px");
   await mobile.screenshot({path:root+"tmp/native-layout/WinDraw-mobile-200.png"});

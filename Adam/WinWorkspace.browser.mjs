@@ -19,7 +19,7 @@ async function Page(mobile=false)
   const page=await context.newPage();
   page.on("pageerror",function (e) {errors.push(e.message);});
   await page.goto("http://localhost:8199/?single");
-  await page.locator("#frame .wbar").waitFor();
+  await page.locator("#frame .wbar").waitFor({state:"attached"});
   return {page,context};
 }
 async function Drag(page,selector,x,y)
@@ -120,7 +120,7 @@ try {
     "a closed lazy app does not reopen after refresh");
 
   const mobile=await Page(true),phone=mobile.page,cdp=await mobile.context.newCDPSession(phone);
-  await phone.locator("#mobileMenu").click();
+  await phone.locator("#tMenu").click();
   await phone.locator("#godBtn").click();
   const before=await phone.locator("#godWin").boundingBox(),
     title=await phone.locator("#godWin .wtitle").boundingBox(),
@@ -144,7 +144,9 @@ try {
   for (let n=1;n<=8;n++)
     await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:10,y:700-n*40}]});
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-  await phone.waitForFunction(function () {return scrollY>0;});
+  await phone.waitForTimeout(300);
+  assert.deepEqual(await phone.evaluate(()=>[scrollY,document.scrollingElement.scrollTop]),[0,0],
+    "a phone's page never scrolls, however tall its content");
   assert.deepEqual(errors,[]);
   console.log("Workspace: reload, close state, reset, desktop/mobile scrolling, live popup, return, close and blocker retry passed");
 } finally {

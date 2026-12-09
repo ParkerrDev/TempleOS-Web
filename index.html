@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <script>
+  //A phone gets the screen-first layout (the phone block at the end of the style): set before the
+  //first layout so the screen is sized once.
+  { const phone = matchMedia("(pointer:coarse) and (max-width:979.98px), (pointer:coarse) and (max-height:539.98px)"),
+      set = () => document.documentElement.classList.toggle("phone", phone.matches);
+    set(); phone.addEventListener("change", set);
+  }
+  </script>
   <title>TempleOS in your browser</title>
   <meta name="description" content="Run TempleOS in your browser with Holy Emulator (HEMU), an x86-64 emulator built in HolyC. Play HolyCraft and TOOM online, write HolyC, and explore Terry Davis's OS." />
   <link rel="canonical" href="https://templeosweb.netlify.app/" />
@@ -340,7 +348,9 @@
             border:2px solid #fff; outline:2px solid #000; user-select:none; }
     .tbtn:active, .tbtn.on { background:var(--red); color:#fff; }
     #tL { right:96px; bottom:calc(14px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); } #tR { right:18px; bottom:calc(14px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); }
-    #tKb { right:18px; bottom:calc(92px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); width:54px; height:42px; font-size:18px; }
+    #tKb { right:18px; bottom:calc(92px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); width:54px; height:48px; font-size:18px; }
+    #tpad, #tMenu, #tkeys { display:none; }   /* the phone deck's own parts (the phone block below) */
+    .tlr { display:contents; }
     #mobInput { position:fixed; left:-30px; bottom:0; width:20px; height:20px; opacity:.01; font-size:16px; }
 
     .keyswin { padding:8px 6px 6px; }
@@ -448,7 +458,80 @@
       #joyk { width:32px; height:32px; margin:-16px 0 0 -16px; }
       .tbtn { width:42px; height:42px; }
       #tL { right:56px; bottom:calc(4px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); } #tR { right:6px; bottom:calc(4px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); }
-      #tKb { right:6px; bottom:calc(54px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); width:42px; height:32px; }
+      #tKb { right:6px; bottom:calc(54px + var(--kbinset, 0px) + var(--dock-bottom, 0px)); width:44px; height:44px; }
+    }
+    /* ---- phones: the screen first. A touch never selects or calls out anything but text in an
+       input. The page is a fixed grid that never scrolls: TempleOS at 4:3 on black takes all the
+       room it can, the touch deck below it (portrait) or beside it (landscape), and the keyboard
+       under both when it is open. html.phone is set by the script at the top of the head. ---- */
+    @media (pointer:coarse) {
+      html { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+      input, textarea, select, [contenteditable]:not([contenteditable="false"]) { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+    }
+    html.phone, html.phone body { position:fixed; inset:0; width:auto; height:var(--app-h, 100dvh); min-height:0; margin:0; padding:0;
+      overflow:hidden; overscroll-behavior:none; background:#000; }
+    html.phone #topbar, html.phone header, html.phone footer, html.phone #mobileBar, html.phone #keysWin,
+    html.phone #terryWin, html.phone .win-ph, html.phone #touchBtn,
+    html.phone #frame > .wc, html.phone #frame > .wborder, html.phone #frame > .wdraw, html.phone #frame > .close { display:none !important; }
+    html.phone #frame { --u:clamp(30px, calc((100vw - 132px) / 6), 46px); --side:calc(3 * var(--u));
+      position:fixed !important; inset:0 0 auto 0 !important; width:auto !important; height:var(--app-h, 100dvh) !important; max-width:none !important;
+      margin:0 !important; border:0 !important; outline:0; background:#000; z-index:0 !important; touch-action:none; overscroll-behavior:none;
+      padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) !important;
+      display:grid !important; align-items:center !important; justify-content:stretch !important; gap:8px;
+      grid-template-columns:0 var(--side) var(--side) minmax(0,1fr) 0;
+      grid-template-rows:minmax(0,1fr) 44px calc(var(--side) - 52px) auto;
+      grid-template-areas:"scr scr scr scr scr" ". joy pad bar ." ". joy pad lr ." "keys keys keys keys keys"; }
+    html.phone #frame canvas#canvas { grid-area:scr; width:100%; height:100%; max-width:none; max-height:none; align-self:start; justify-self:center; }
+    html.phone #frame #loadui { grid-area:scr; position:relative; inset:auto; align-self:stretch; }
+    html.phone #frame > #touchui { display:contents; }
+    html.phone #frame > #touchui > *, html.phone #frame #fsExit { position:relative; inset:auto; margin:0; }
+    html.phone #frame #joy { grid-area:joy; width:var(--side); height:var(--side); }
+    html.phone #frame #joyk { width:40%; height:40%; margin:-20% 0 0 -20%; }
+    html.phone #frame #tpad { grid-area:pad; display:grid; width:var(--side); height:var(--side); gap:2px; pointer-events:auto;
+      grid-template:"a u b" 1fr "l c r" 1fr "d dn e" 1fr / 1fr 1fr 1fr; }
+    #tpad button { width:auto; min-height:0; padding:0; text-align:center; font-size:16px; touch-action:none; }
+    #tpad [data-dy="-1"] { grid-area:u; } #tpad [data-dx="-1"] { grid-area:l; } #tpad #tC { grid-area:c; }
+    #tpad [data-dx="1"] { grid-area:r; } #tpad [data-dy="1"] { grid-area:dn; }
+    #tpad #tC::after { content:""; display:block; width:10px; height:10px; margin:auto; background:currentColor; }
+    /* a touch leaves no hover behind; a held, latched or open control is RED */
+    #touchui button:hover { color:#000; background:#fff; }
+    #touchui button:active, #touchui button.on, #touchui button[aria-pressed="true"], #touchui button[aria-expanded="true"] { color:#fff; background:var(--red); }
+    html.phone #frame .tbtn { width:48px; height:44px; font-size:10px; }
+    html.phone #frame #tKb { font-size:20px; }
+    html.phone #frame #tMenu, html.phone #frame.fsmode #fsExit { grid-area:bar; justify-self:start; display:flex; }
+    html.phone #frame #tKb { grid-area:bar; justify-self:end; }
+    html.phone #frame.fsmode #tMenu { display:none; }
+    html.phone #frame #fsExit { display:none; width:48px; height:44px; padding:0; font-size:12px; align-items:center; justify-content:center; transform:none; }
+    html.phone #frame .tlr { grid-area:lr; display:flex; gap:4px; align-self:stretch; }
+    html.phone #frame .tlr .tbtn { position:relative; inset:auto; flex:1; width:auto; height:auto; }
+    /* the keyboard: a PC's keys in five rows of 13 (26 half-key columns), the F keys and the
+       navigation keys on the Fn layer, so every key shows at once and nothing scrolls */
+    html.phone #tkeys:not([hidden]) { display:flex; flex-direction:column; gap:4px; padding:4px 4px 6px; background:#000; pointer-events:auto; --keyh:40px; }
+    html.phone #frame #tkeys { grid-area:keys; }
+    html.phone .touch-host:not(#frame) #tkeys { position:absolute; left:0; right:0; bottom:0; z-index:10; }
+    html.phone .touch-host:not(#frame) #touchui:has(> #tkeys:not([hidden])) { --dock-bottom:230px; }   /* the overlay deck rides above the keys */
+    #tkeys .krow { display:grid; grid-template-columns:repeat(26, minmax(0,1fr)); gap:4px; }
+    #tkeys button { grid-column:span var(--w, 2); width:auto; min-width:0; height:var(--keyh); min-height:0; padding:0; border:0; outline:0;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; text-align:center; font-size:16px; touch-action:none; }
+    #tkeys .ks { font-size:8px; color:var(--dkgray, #555); }   /* 8px is the font's own 8x8 size, 16px twice it */
+    #tkeys button.on .ks, #tkeys button[aria-pressed="true"] .ks { color:inherit; }
+    #tkeys .kn { font-size:8px; }
+    #tkeys:has([data-key="ShiftLeft"][aria-pressed="true"]) .kl { text-transform:uppercase; }
+    #tkeys:not(.fn) [data-layer="fn"], #tkeys.fn [data-layer="base"] { display:none; }
+    @media (orientation:landscape) {
+      html.phone #frame { --u:clamp(30px, calc((100dvh - 76px) / 6), 46px);
+        grid-template-columns:0 var(--side) minmax(0,1fr) var(--side) 0;
+        grid-template-rows:0 44px minmax(0,1fr) minmax(0,1fr) 0;
+        grid-template-areas:". . scr . ." ". bar scr bar2 ." ". joy scr lr ." ". pad scr lr ." ". . scr . ."; }
+      html.phone #frame canvas#canvas { align-self:center; }
+      html.phone #frame #tKb { grid-area:bar2; }
+      html.phone #frame.keys-open { --u:clamp(30px, calc((100dvh - 252px) / 3), 46px);
+        grid-template-columns:0 var(--side) var(--side) minmax(0,1fr) calc(2 * var(--u) + 28px) 0;
+        grid-template-rows:0 44px minmax(0,1fr) auto;
+        grid-template-areas:". . . scr . ." ". bar bar scr bar2 ." ". joy pad scr lr ." "keys keys keys keys keys keys"; }
+      html.phone #tkeys:not([hidden]) { --keyh:28px; gap:3px; padding:3px 6px 4px; }
+      html.phone #tkeys .krow { gap:3px; }
+      html.phone .touch-host:not(#frame) #touchui:has(> #tkeys:not([hidden])) { --dock-bottom:160px; }
     }
     .fontwait body { visibility:hidden; }
   </style>
@@ -568,9 +651,20 @@
         </script>
         <div id="touchui">
           <div id="joy"><div id="joyk"></div></div>
-          <button id="tKb" class="tbtn" title="Open keyboard" aria-label="Open keyboard">⌨︎</button>
-          <button id="tL" class="tbtn" aria-label="Left mouse button">L</button>
-          <button id="tR" class="tbtn" aria-label="Right mouse button">R</button>
+          <div id="tpad" role="group" aria-label="Pointer steps">
+            <button type="button" class="tstep" data-dx="0" data-dy="-1" aria-label="Pointer up">↑</button>
+            <button type="button" class="tstep" data-dx="-1" data-dy="0" aria-label="Pointer left">←</button>
+            <button type="button" id="tC" data-bit="1" aria-label="Left click"></button>
+            <button type="button" class="tstep" data-dx="1" data-dy="0" aria-label="Pointer right">→</button>
+            <button type="button" class="tstep" data-dx="0" data-dy="1" aria-label="Pointer down">↓</button>
+          </div>
+          <button id="tMenu" class="tbtn" type="button" aria-controls="desktopMenu">Menu</button>
+          <button id="tKb" class="tbtn" title="Open keyboard" aria-label="Open keyboard" aria-expanded="false">⌨︎</button>
+          <div class="tlr">
+            <button id="tL" class="tbtn" data-bit="1" aria-label="Left mouse button">L</button>
+            <button id="tR" class="tbtn" data-bit="2" aria-label="Right mouse button">R</button>
+          </div>
+          <div id="tkeys" role="group" aria-label="Keyboard" hidden></div>
         </div>
         <button id="fsExit" type="button" title="exit fullscreen" aria-label="exit fullscreen">[X]</button>
         <div id="loadui">

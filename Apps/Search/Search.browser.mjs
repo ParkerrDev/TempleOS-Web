@@ -59,7 +59,7 @@ try {
         body:gzipSync(JSON.stringify(path.endsWith("first.json.gz")?videos.slice(0,1):videos.slice(1)))});
     });
     await page.goto(origin);
-    if (mobile) await page.locator("#mobileMenu").click();
+    if (mobile) await page.locator("#tMenu:visible,#mobileMenu:visible").click();
     await page.locator("#tsBtn").click();
     await page.locator("#tsStatus button").click();
     await page.waitForFunction(()=>document.querySelectorAll("#tsOut .ts-hit").length==3);
@@ -203,7 +203,7 @@ async function SearchFeatures(page,context,mobile)
   await page.locator("#tsWin .wtitle").click();
   await page.locator("#tsClose").click();
   for (let i=1;i>=0;i--) await page.locator(".vidwin .close").nth(i).click();
-  if (mobile) await page.locator("#mobileMenu").click();
+  if (mobile) await page.locator("#tMenu:visible,#mobileMenu:visible").click();
   await page.locator("#tsBtn").click();
   await context.route("https://archive.org/download/**/c.mp4",route=>route.fulfill({status:404}));
   await query('"god tools" in:transcript',[videos[2].s[0][1]]);
@@ -235,7 +235,7 @@ async function SearchFeatures(page,context,mobile)
   assert.equal(await page.locator("#tsOverlay").evaluate(e=>e.classList.contains("free") &&
     getComputedStyle(e).pointerEvents=="none"),true);
   await page.locator("#tsClose").click();
-  if (mobile) await page.locator("#mobileMenu").click();
+  if (mobile) await page.locator("#tMenu:visible,#mobileMenu:visible").click();
   await page.locator("#tsBtn").click();
   assert.equal(await page.locator("#tsOverlay").evaluate(e=>e.classList.contains("free")),false);
 }

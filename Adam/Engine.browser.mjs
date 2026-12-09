@@ -158,7 +158,7 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth);
   const before=await page.evaluate(()=>window.guestEvents.length);
-  await page.locator("#mobileMenu").click();
+  await page.locator("#tMenu:visible,#mobileMenu:visible").click();
   await page.locator("#restartBtn").click();
   await page.waitForFunction(n=>window.guestEvents.slice(n).some(m=>
     m.cmd==="guestReady" && m.ok && !m.probe.tasks.some(t=>t.name==="Welcome")),before);

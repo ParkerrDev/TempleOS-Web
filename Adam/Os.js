@@ -175,7 +175,9 @@ const keyboard=KeyInput(function (bytes) {
 const previewInput=()=>os_game.ed?.inputCanvas() && !$("frame").classList.contains('fsmode') &&
   (os_game.ed.hasInputFocus() || !focused)?os_game.ed:null;
 const keyTarget=()=>previewInput()?.keyInput()||keyboard;
-const resetKeyBar=KeyBar($("keysbar"),KeyRoute(keyTarget));
+const resetBar=KeyBar($("keysbar"),KeyRoute(keyTarget));
+let resetTouchKeys=function () {};
+function resetKeyBar() {resetBar();resetTouchKeys();}
 
 addEventListener('preview-input-reset',resetKeyBar);
 
@@ -519,11 +521,12 @@ DocOn('pointerdown',e=>{
   if(e.target===canvas){win_slot=-1;win_task=win_num=0;setFocused(true);}
   else if(e.target===os_game.ed?.inputCanvas())setFocused(false);
 },true);
-MobileInput({frame:$("frame"),target:()=>{
+resetTouchKeys=KeyBar($("tkeys"),KeyRoute(keyTarget),MobileInput({frame:$("frame"),target:()=>{
   const ed=previewInput();
   if(ed)return {canvas:ed.inputCanvas(),mouse:ed.touchMouse,keys:ed.keyInput};
   return {canvas,mouse:touchMouse,keys:()=>keyboard};
-}});
+}}));
+addEventListener('touchkeys-hide',function () {resetTouchKeys();});
 
 const speaker=Speaker();
 function SoundStart() {speaker.Resume().catch(error=>dbg("speaker: "+error.message,true));}

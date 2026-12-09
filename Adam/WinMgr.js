@@ -730,6 +730,7 @@ function MenuShow(open)
     document.documentElement.style.setProperty("--toolbar-top",Math.ceil($("mobileBar").getBoundingClientRect().bottom+6)+"px");
   document.body.classList.toggle("menu-open",open);
   $("mobileMenu").setAttribute("aria-expanded",String(open));
+  $("tMenu").setAttribute("aria-expanded",String(open));
   if (open) {
     $("desktopMenu").style.display="";
     if (WinMobile()) $("controlsWin").classList.remove("controls-open");

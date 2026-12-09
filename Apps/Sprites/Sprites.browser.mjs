@@ -29,7 +29,7 @@ try {
     await context.route("**/Apps/Terry/TerrySprites.gr.gz",route=>route.fulfill({body:animation}));
     page.on("pageerror",error=>{errors.push(error.message);console.error("Sprite browser:",error.message);});
     await page.goto(origin);
-    if (mobile) await page.locator("#mobileMenu").click();
+    if (mobile) await page.locator("#tMenu:visible,#mobileMenu:visible").click();
     await page.locator("#spritesBtn").click();
     const frame=page.frameLocator("#spritesFrame");
     await frame.locator("#file:not([disabled])").waitFor();
