@@ -84,7 +84,7 @@ try {
       assert.equal(result.progress.length,count);
     }
     assert.match(checks.bad,/cannot decode/);assert.equal(checks.early,true);assert.equal(checks.active,0);
-    if (mobile) await page.locator("#mobileMenu").click();
+    if (mobile) await page.locator("#tMenu:visible,#mobileMenu:visible").click();
     await page.locator("#spritesBtn").click();
     const studio=page.frameLocator("#spritesFrame");
     await studio.locator("#file:not([disabled])").waitFor();

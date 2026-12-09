@@ -1,3 +1,22 @@
+//Touch input for the screen. A touch on the screen is the absolute pointer (a
+//tap clicks, a long press right-clicks). The joystick moves the pointer, slowly
+//near its centre. The pad's arrows step it by whole guest pixels, one a tap and
+//faster the longer they are held. L, R and the pad's centre are the mouse
+//buttons and can be held for drags.
+export const STEP={delay:320,every:45};
+
+export function JoySpeed(r)
+{//Guest pixels a second at r, 0 at the centre to 1 at the rim: a dead zone,
+//then t^2.5, so the first half of the throw stays under 50.
+  let t=Math.max(0,Math.min(1,(r-0.12)/0.88));
+  return 400*t*t*Math.sqrt(t);
+}
+
+export function StepSize(n)
+{//Pixels for the nth repeat of a held arrow.
+  return n<8?1:n<16?2:n<24?4:8;
+}
+
 export function TouchControls(frame,mouse)
 {
   let canvas=frame.querySelector("#canvas"),joy=frame.querySelector("#joy"),
@@ -55,26 +74,40 @@ export function TouchControls(frame,mouse)
     button(source,bit,true);
     later(function () {button(source,bit,false);},ms);
   }
+  function step(target,size)
+  {
+    let [px,py]=mouse.position();
+    mouse.move(Math.max(0,Math.min(639,px+target.dataset.dx*size)),
+      Math.max(0,Math.min(479,py+target.dataset.dy*size)));
+  }
+  function repeat(press)
+  {
+    press.timer=later(function () {
+      press.n++;
+      step(press.target,StepSize(press.n));
+      repeat(press);
+    },press.n?STEP.every:STEP.delay);
+  }
   function velocity(e)
   {
     let r=joy.getBoundingClientRect(),max=r.width/2-8,
       px=e.clientX-r.left-r.width/2,py=e.clientY-r.top-r.height/2,
-      scale=Math.max(1,Math.hypot(px,py)/max);
+      d=Math.hypot(px,py),scale=Math.max(1,d/max),k;
     px/=scale;py/=scale;
     knob.style.transform=`translate(${px}px,${py}px)`;
-    dx=px/max*420;dy=py/max*420;
+    k=d?JoySpeed(Math.min(1,d/max))/Math.min(d,max):0;
+    dx=px*k;dy=py*k;
   }
-  function step(now)
+  function tick(now)
   {
     let dt=Math.min(0.05,(now-last)/1000);
     last=now;
     x=Math.max(0,Math.min(639,x+dx*dt));
     y=Math.max(0,Math.min(479,y+dy*dt));
     mouse.move(x|0,y|0);
-    raf=requestAnimationFrame(step);
+    raf=requestAnimationFrame(tick);
   }
-  for (let target of [canvas,joy,frame.querySelector("#tL"),
-      frame.querySelector("#tR")]) {
+  for (let target of [canvas,joy,...frame.querySelectorAll("[data-bit],[data-dx]")]) {
     target.addEventListener("pointerdown",function (e) {
       if (e.pointerType!="touch" && e.pointerType!="pen" ||
           !document.body.classList.contains("touch") ||
@@ -82,7 +115,7 @@ export function TouchControls(frame,mouse)
         return;
       e.preventDefault();
       target.setPointerCapture(e.pointerId);
-      let press={target,time:performance.now(),moved:0,timer:0};
+      let press={target,time:performance.now(),moved:0,timer:0,n:0};
       active.set(e.pointerId,press);
       if (target===canvas) {
         press.pos=position(e);
@@ -92,9 +125,13 @@ export function TouchControls(frame,mouse)
         [x,y]=mouse.position();
         velocity(e);
         last=performance.now();
-        raf=requestAnimationFrame(step);
+        raf=requestAnimationFrame(tick);
+      } else if (target.dataset.dx) {
+        step(target,1);
+        repeat(press);
+        target.classList.add("on");
       } else {
-        press.bit=target.id=="tL"?1:2;
+        press.bit=Number(target.dataset.bit);
         button(press,press.bit,true);
         target.classList.add("on");
       }
@@ -128,19 +165,23 @@ export function TouchControls(frame,mouse)
         cancelAnimationFrame(raf);
         raf=dx=dy=0;
         knob.style.transform="";
-      } else if (press.bit) {
-        button(press,press.bit,false);
+      } else {
+        if (press.bit)
+          button(press,press.bit,false);
         target.classList.remove("on");
       }
     }
     target.addEventListener("pointerup",finish);
     target.addEventListener("pointercancel",finish);
     target.addEventListener("lostpointercapture",finish);
-    if (target.id=="tL" || target.id=="tR")
-      target.addEventListener("click",function (e) {
-        if (!e.detail)
-          pulse(target.id=="tL"?1:2,90);
-      });
+    target.addEventListener("click",function (e) {
+      if (e.detail)
+        return;
+      if (target.dataset.dx)
+        step(target,1);
+      else if (target.dataset.bit)
+        pulse(Number(target.dataset.bit),90);
+    });
   }
   addEventListener("os-input-reset",stop);
   return stop;

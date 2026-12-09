@@ -26,7 +26,7 @@ try {
     const page=await context.newPage(),errors=[];
     page.on("pageerror",function (e) {errors.push(e.message);});
     await page.goto("http://localhost:8181/",{waitUntil:"load"});
-    await page.locator("#frame .wbar").waitFor();
+    await page.locator("#frame .wbar").waitFor({state:"attached"});
     await page.waitForFunction(function () {
       return !document.documentElement.classList.contains("fontwait");
     });
@@ -61,7 +61,7 @@ try {
     //Display preferences work before the OS loads and survive a page reload.
     async function SettingsOpen() {
       if (await page.locator("#settingsWin").isVisible()) return;
-      if (mobile) await page.locator("#mobileMenu").click();
+      if (mobile) await page.locator("#tMenu").click();
       await page.locator("#settingsBtn").click();
       await page.locator("#showHeader").waitFor();
     }
@@ -75,17 +75,19 @@ try {
     assert.equal(await page.locator("#windowPassthrough").isChecked(),true,
       "Returning windows keeps passthrough enabled.");
     await page.locator("#windowPassthrough").uncheck();
-    assert.equal(await page.locator("header").isVisible(),true);
-    assert.equal(await page.locator("footer").isVisible(),true);
+    //A phone gives the screen the whole page: no header or footer whatever the settings say.
+    assert.equal(await page.locator("header").isVisible(),!mobile);
+    assert.equal(await page.locator("footer").isVisible(),!mobile);
     const stageHeight=await page.locator("main.stage").evaluate(e=>e.clientHeight);
     await page.locator("#showHeader").uncheck();
     assert.equal(await page.locator("header").isVisible(),false);
-    assert.equal(await page.locator("footer").isVisible(),true);
-    assert(await page.locator("main.stage").evaluate(e=>e.clientHeight)>stageHeight);
+    assert.equal(await page.locator("footer").isVisible(),!mobile);
+    if (!mobile)
+      assert(await page.locator("main.stage").evaluate(e=>e.clientHeight)>stageHeight);
     await page.locator("#showFooter").uncheck();
     assert.equal(await page.locator("footer").isVisible(),false);
     await page.reload({waitUntil:"load"});
-    await page.locator("#frame .wbar").waitFor();
+    await page.locator("#frame .wbar").waitFor({state:"attached"});
     assert.equal(await page.locator("header").isVisible(),false);
     assert.equal(await page.locator("footer").isVisible(),false);
     await SettingsOpen();
@@ -93,10 +95,10 @@ try {
     assert.equal(await page.locator("#showFooter").isChecked(),false);
     await page.locator("#showHeader").check();
     await page.locator("#showFooter").check();
-    assert.equal(await page.locator("header").isVisible(),true);
-    assert.equal(await page.locator("footer").isVisible(),true);
+    assert.equal(await page.locator("header").isVisible(),!mobile);
+    assert.equal(await page.locator("footer").isVisible(),!mobile);
     await page.locator("#settingsClose").click();
-    if (mobile) await page.locator("#mobileMenu").click();
+    if (mobile) await page.locator("#tMenu").click();
     assert.equal(await page.locator("#desktopMenu #cheatsheetBtn").count(),1);
     assert.equal(await page.locator("#guide,#mobileHelp").count(),0);
     await page.locator("#cheatsheetBtn").click();
@@ -106,8 +108,9 @@ try {
     await page.screenshot({path:root+"tmp/native-layout/cheatsheet-"+(mobile?"mobile":"desktop")+".png"});
     await page.locator("#cheatsheetClose").click();
     assert.equal(await page.locator("#terryWin").isVisible(),!mobile);
+    //A phone types on the keyboard under its screen (TouchCtrls.browser.mjs), not the Keys window.
     for(const direction of ["Left","Right","Up","Down"])
-      assert.equal(await page.locator('[data-key="Arrow'+direction+'"]').isVisible(),mobile);
+      assert.equal(await page.locator('#keysbar [data-key="Arrow'+direction+'"]').isVisible(),false);
     if(!mobile) {
       await page.evaluate(()=>dispatchEvent(new CustomEvent("osstate",{detail:{ready:true}})));
       await page.waitForFunction(()=>document.getElementById("terrySprite").dataset.format==="TempleOS GR");
@@ -116,20 +119,20 @@ try {
       assert.equal(Math.round((await page.locator("#terrySprite").boundingBox()).height),176);
     }
     if (mobile) {
-      await page.locator("#mobileMenu").click();
+      await page.locator("#tMenu").click();
       await page.locator("#controlsBtn").click();
     }
     assert.equal(await page.locator("#controlsWin").isVisible(),true);
     assert.equal(await page.locator("#controlsBtn").isVisible(),false);
-    assert.equal(await page.locator("#touchBtn").isVisible(),mobile);
+    assert.equal(await page.locator("#touchBtn").isVisible(),false,"a phone is always touch");
     await page.locator("#controlsWin .close").click();
     assert.equal(await page.locator("#controlsWin").isVisible(),false);
-    if (mobile) await page.locator("#mobileMenu").click();
+    if (mobile) await page.locator("#tMenu").click();
     assert.equal(await page.locator("#controlsBtn").isVisible(),true);
     await page.locator("#controlsBtn").click();
     assert.equal(await page.locator("#controlsWin").isVisible(),true);
     assert.equal(await page.locator("#controlsBtn").isVisible(),false);
-    if (mobile) await page.locator("#mobileMenu").click();
+    if (mobile) await page.locator("#tMenu").click();
     await page.locator("#godBtn").click();
     await page.locator("#godWord").click();
     await page.locator("#godOut .word").waitFor();
@@ -339,11 +342,11 @@ try {
     assert.equal(await ctrl.getAttribute("aria-pressed"),"false");
     await page.locator("#input-check").evaluate(e=>e.remove());
     if (mobile) {
-      assert(await page.locator("#keysbar").isVisible());
+      assert(await page.locator("#tKb").isVisible());
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
       await page.setViewportSize({width:844,height:390});
       await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth);
-      assert(await page.locator("#mobileMenu").isVisible());
+      assert(await page.locator("#tMenu").isVisible());
       const cdp=await context.newCDPSession(page),left=page.locator("#tL");
       await page.locator("#fsBtn").evaluate(e=>e.click());
       await page.waitForFunction(()=>document.getElementById("frame").classList.contains("fsmode"));

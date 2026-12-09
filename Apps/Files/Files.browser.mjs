@@ -107,7 +107,7 @@ try {
 
   await page.locator('#diskClose').click();
   await page.setViewportSize({width:390,height:844});
-  await page.locator('#mobileMenu').click();
+  await page.locator('#tMenu:visible,#mobileMenu:visible').click();
   await page.locator('#filesBtn').click();
   await page.locator('#filesWin').waitFor({state:'visible'});
   await page.waitForFunction(()=>!document.getElementById('filesRefresh').disabled);

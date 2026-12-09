@@ -83,7 +83,7 @@ try {
   await context.route("**/hemu/*.gz",route=>route.abort());
   await context.route("https://templeosweb-chat.parkerrhunt.workers.dev/**",route=>route.abort());
   await page.goto("http://localhost:8184/?single");
-  await page.locator("#mobileMenu").click();
+  await page.locator("#tMenu:visible,#mobileMenu:visible").click();
   await page.locator("#tsBtn").click();
   await page.locator("#tsQ").fill('"Songs by God" date:2007 in:titles');
   await page.locator("#tsOut .ts-clip").first().waitFor();

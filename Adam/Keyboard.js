@@ -29,9 +29,9 @@ export function KeyRoute(target)
   return {down,up,tap};
 }
 
-export function KeyBar(bar,input)
+export function KeyBar(bar,input,buttons=[...bar.children])
 {
-  let latched=new Set(),pointers=new Map(),buttons=[...bar.children],
+  let latched=new Set(),pointers=new Map(),
     names={Esc:"Escape",Ctrl:"ControlLeft",Alt:"AltLeft",Shift:"ShiftLeft",
       Win:"MetaLeft",Ins:"Insert",Del:"Delete",PgUp:"PageUp",PgDn:"PageDown"},
     modifiers=new Set(["Ctrl","Alt","Shift","Win"]);

@@ -76,7 +76,7 @@ try {
       protectedMenu,"Menu's native close policy follows Only Mode");
   }
   if (mobile) {
-    await page.locator("#mobileMenu").click();
+    await page.locator("#tMenu:visible,#mobileMenu:visible").click();
     await page.locator("#settingsBtn").tap();
     await page.locator("#settingsWin #onlyBtn").tap();
     await page.waitForFunction(()=>nativeWindows.some(w=>w.host=="desktopMenu"),null,{timeout:60000});
@@ -89,7 +89,7 @@ try {
     await page.waitForFunction(()=>!document.body.classList.contains("os-only"));
     assert(await page.locator("#pauseBtn").isVisible(),"mobile pause leaves Controls available to resume");
     await page.locator("#pauseBtn").tap();
-    await page.locator("#mobileMenu").tap();
+    await page.locator("#tMenu:visible,#mobileMenu:visible").tap();
     await page.locator("#settingsBtn").tap();
     await page.locator("#onlyBtn").tap();
     await page.waitForFunction(()=>nativeWindows.some(w=>w.host=="desktopMenu"));

@@ -98,8 +98,10 @@ try{
  assert(!/\[error\]/.test(await page.locator('#console').innerText()));
  console.log('Physical Ctrl-Alt-C enters the waiting program’s native Break catch and returns cleanly.');
  await page.setViewportSize({width:390,height:844});
+ //A phone types on the keyboard under its screen, opened by the keyboard button.
+ await page.locator('#tKb').tap();
  await run(keys);await ready();
- const bar=page.locator('#keysbar');
+ const bar=page.locator('#tkeys');
  await bar.getByRole('button',{name:'Shift',exact:true}).tap();
  await bar.getByRole('button',{name:'Esc',exact:true}).tap();
  await bar.getByRole('button',{name:'Space',exact:true}).tap();
@@ -138,7 +140,9 @@ try{
   await run('I64 ch; "READY\\n"; while(TRUE) {ch='+ (native?'GetKey':'KeyGet') +'; if(ch) "TEXT:%d\\n",ch; if(ch==27) break;}');
   await page.waitForFunction(()=>document.getElementById('console').textContent.includes('READY'));
   await page.locator('#screen').focus();
-  await page.locator('#tKb').tap();
+  await bar.getByRole('button',{name:'Fn',exact:true}).tap();
+  await bar.getByRole('button',{name:'Phone keyboard',exact:true}).tap();
+  await bar.getByRole('button',{name:'Fn',exact:true}).tap();
   assert.equal(await page.locator('#mobInput').evaluate(e=>e===document.activeElement),true);
   await page.locator('#mobInput').evaluate(e=>{
    e.dispatchEvent(new InputEvent('beforeinput',{inputType:'insertText',data:'Ab!?',bubbles:true,cancelable:true}));
@@ -177,7 +181,7 @@ try{
  assert.equal(await page.evaluate(()=>Atomics.load(inputCtrl,control.MS_X)),stoppedX);
  await page.locator('#previewFullscreen').tap();
  await page.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.keyswin.input-docked'));
- assert.equal(await bar.evaluate(e=>e.closest('.keyswin').parentElement.className),'col-left');
+ assert.equal(await page.locator('#keysbar').evaluate(e=>e.closest('.keyswin').parentElement.className),'col-left');
  await page.evaluate(()=>__holycEditor.stop());
  assert.equal(await page.locator('#touchui').evaluate(e=>e.parentElement.id),'frame');
  console.log('Phone text/composition and deletion reach native/legacy previews; fullscreen preserves Keys, joystick motion and mouse-button cancellation.');
