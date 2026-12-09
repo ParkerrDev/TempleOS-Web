@@ -316,8 +316,8 @@ under QEMU with a private disk, through `tests/oracle/Qemu.mjs` in HolyC-wasm;
 it does not compile them with HolyC-wasm. The HEMU backend runs the same source
 in this site's emulator. Each check runs in its own process and `JOBS=4` runs
 four at once. Every check prints `PASS` or `FAIL` with the composed source's
-hash and its time, and the run ends with one line such as
-`CHK qemu 125 PASS 0 FAIL 6 SKIP 1900 S`. `CHK_OUT` (default `/tmp/toom-chk`)
+hash and its time, and the run ends with one summary line,
+`CHK BACKEND n PASS n FAIL n SKIP SECONDS S`. `CHK_OUT` (default `/tmp/toom-chk`)
 keeps each result as `NAME-qemu.json` or `NAME-hemu.json`. The checks that
 record a trace (`screen`, `level-maps`, `respawn-maps`, `play-alloc`) compare
 their HEMU trace with `NAME-qemu.json` when a native run left one there.
