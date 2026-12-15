@@ -1,21 +1,15 @@
-<p align="center">
-  <img src="Doc/Brand.svg" alt="TempleOS-Web: TempleOS font, sword and scales" width="960">
-</p>
-
 # TempleOS-Web
 
-**TempleOS in your browser.** Write HolyC, play games, and explore Terry A. Davis's operating system.
+Run TempleOS in your browser. Open **HolyC Editor**, choose **Bouncing lines** and click **Run** to watch the program draw beside its source.
 
-**[Open TempleOS →](https://templeosweb.netlify.app/)**
+[![The HolyC editor runs Bouncing lines and the output traces a fan of lines](Doc/Demo.webp)](https://templeosweb.netlify.app/)
 
----
+[Open TempleOS](https://templeosweb.netlify.app/)
 
 <details>
 <summary><b>Using the desktop</b></summary>
 
-<br>
-
-Click the screen to send keyboard and mouse input. Press **Esc** to release the mouse; use the **Keys** window to send Escape to a game.
+Click inside the desktop to send it keyboard and mouse input. Press **Esc** to release the mouse. To send Escape to a game, use the **Keys** window.
 
 - **Games** opens the catalog. Run a game in the browser or inside TempleOS, or edit its source.
 - **HolyC Editor** lets you write, format and run HolyC.
@@ -28,29 +22,21 @@ C: changes save automatically in this browser's IndexedDB. Clearing site data re
 
 </details>
 
----
-
 <details>
 <summary><b>How it works</b></summary>
-
-<br>
 
 The desktop runs the real TempleOS V5.03 kernel and HolyC compiler. [HEMU](https://github.com/ParkerrDev/HEMU) resumes a prepared machine capture with the native desktop and Take Tour question already open.
 
 HEMU's CPU and devices are written in HolyC and compiled to WebAssembly by [HolyC-wasm](https://github.com/ParkerrDev/HolyC-wasm). JavaScript connects the machine to browser workers, storage, sound and input. Games launched with **Run in Browser** compile directly to WASM; **Run in TempleOS** uses the emulated machine.
 
-This resumes a captured desktop; it does not boot the DVD's BIOS loader. Compatibility and game checks have specific limits.
+Resuming the capture skips the DVD’s BIOS loader. Compatibility and game checks have specific limits.
 
 [Runtime and loading](Doc/Guide.md#how-it-works) · [Game compatibility](Demo/Games/Compatibility.json)
 
 </details>
 
----
-
 <details>
 <summary><b>Build and contribute</b></summary>
-
-<br>
 
 Use Node.js 22.19 or later. From a fresh checkout:
 
@@ -69,12 +55,8 @@ Open **http://localhost:8080**. The server sets the isolation headers needed by 
 
 </details>
 
----
-
 <details>
 <summary><b>Self-host with Docker</b></summary>
-
-<br>
 
 On a Docker host, from a fresh checkout:
 
@@ -83,23 +65,22 @@ On a Docker host, from a fresh checkout:
 docker compose up -d --build
 ```
 
-Open `https://<server>:49311/` — the browser warns that the certificate is self-signed. The Dockerfile clones the pinned sibling repos and runs the build (tests skipped), and Caddy serves the result over HTTPS on port 49311; change that port in `docker-compose.yml` to avoid clashing with other sites.
+Open `https://<server>:49311/`. Expect a browser warning for the self-signed certificate. The Dockerfile clones the pinned sibling repos and runs the build (tests skipped), and Caddy serves the result over HTTPS on port 49311; change that port in `docker-compose.yml` to avoid clashing with other sites.
 
 </details>
-
----
 
 <details>
 <summary><b>Credits and related projects</b></summary>
 
-<br>
+TempleOS, HolyC, the sword-and-scales artwork and the 8×8 system font were created by **Terry A. Davis**. TempleOS is public domain. The project banner uses its font and artwork.
 
-TempleOS, HolyC, the sword-and-scales artwork and the 8×8 system font were created by **Terry A. Davis**. TempleOS is public domain. The banner uses its font and artwork.
+<p align="center">
+  <img src="Doc/Brand.svg" alt="TempleOS-Web: TempleOS font, sword and scales" width="960">
+</p>
 
 [HEMU](https://github.com/ParkerrDev/HEMU) · [HolyC-wasm](https://github.com/ParkerrDev/HolyC-wasm) · [HolyC-fmt](https://github.com/ParkerrDev/HolyC-fmt) · [HolyCraft](https://github.com/ParkerrDev/HolyCraft) power the machine, compiler, formatter and voxel game.
 
-
-The archive transcriber and omarchy-templeos provide the searchable video archive and Linux theme. [Archive transcriber](https://github.com/ParkerrDev/TerryADavis-archive-transcriber) · [Linux theme](https://github.com/ParkerrDev/omarchy-templeos)
+[Archive transcriber](https://github.com/ParkerrDev/TerryADavis-archive-transcriber) · [Linux theme](https://github.com/ParkerrDev/omarchy-templeos)
 
 [Full credits and third-party licenses](Doc/Guide.md#credits--licenses)
 
