@@ -15,7 +15,10 @@ let contexts=[];
 try {
   //Cross local midnight into and out of each holiday with the guest offline.
   for (const day of [14,15,24,25]) {
-    const page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,reducedMotion:"reduce"});
+    const page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,
+      reducedMotion:day===25 ? "reduce" : "no-preference"}),snow=page.locator("#christmasSnow");
+    const downloads=[];
+    page.on("request",r=>{if (r.url().includes("/Adam/Snow/")) downloads.push(r.url());});
     await page.route("**/hemu/*.gz",route=>route.abort());
     await page.clock.install({time:new Date(`2030-12-${day}T23:59:00-08:00`)});
     await page.goto("http://localhost:8181/");
@@ -42,8 +45,37 @@ try {
       }
     }
     await checkHat(day);
+    assert.equal(downloads.length,0,"no snow downloads outside Christmas or with reduced motion");
+    if (day===25) {
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await snow.waitFor();
+    }
     await page.clock.fastForward(61000);
     await checkHat(day+1);
+    if (day===24) {
+      await snow.waitFor();
+      await page.waitForFunction(()=>{
+        const c=document.getElementById("christmasSnow");
+        return c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(n=>n>0);
+      });
+      assert.equal(await snow.evaluate(c=>getComputedStyle(c).pointerEvents),"none");
+      await page.evaluate(()=>document.body.classList.add("fakefs"));
+      await snow.waitFor({state:"hidden"});
+      await page.evaluate(()=>document.body.classList.remove("fakefs"));
+      await snow.waitFor();
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForFunction(()=>document.getElementById("christmasSnow").getBoundingClientRect().bottom<=
+        document.getElementById("tpad").getBoundingClientRect().top);
+      await page.setViewportSize({width:844,height:390});
+      await page.waitForFunction(()=>{
+        const r=document.getElementById("christmasSnow").getBoundingClientRect();
+        return r.left>=document.getElementById("tpad").getBoundingClientRect().right &&
+          r.right<=document.querySelector("#touchui .tlr").getBoundingClientRect().left;
+      });
+      await page.emulateMedia({reducedMotion:"reduce"});
+      await snow.waitFor({state:"detached"});
+    }
+    assert.equal(await snow.count(),0);
     if (day===14) {
       await page.setViewportSize({width:390,height:844});
       await page.locator("#frame #birthday").waitFor();

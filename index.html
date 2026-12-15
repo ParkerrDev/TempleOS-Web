@@ -730,7 +730,8 @@
       narrow=matchMedia("(max-width:979.98px)"), portraitBox=document.getElementById("terryPortrait"),
       portrait=matchMedia("(max-aspect-ratio:2/3) and (min-height:480px)"),
       header=document.querySelector("header"), frame=document.getElementById("frame"), menu=document.getElementById("menuActions");
-    let midnight;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    let midnight,snow;
     function PlaceGreeting() {
       const target=greeting.hidden ? terry : phoneLayout.matches ? (portrait.matches ? frame : menu) :
         narrow.matches ? header : terry;
@@ -747,10 +748,22 @@
       else delete terry.dataset.hat;
       greeting.hidden=decemberDay!==15;
       PlaceGreeting();
+      if (decemberDay!==25 || reduced.matches) {
+        snow?.abort();
+        snow=null;
+      } else if (!snow) {
+        const controller=snow=new AbortController();
+        import("./Adam/Snow/Snow.js").then(m=>m.start(controller.signal)).catch(error=>{
+          controller.abort();
+          if (snow===controller) snow=null;
+          console.warn("Could not load Christmas snow",error);
+        });
+      }
       clearTimeout(midnight);
       midnight=setTimeout(TerryHat,today.setHours(24,0,0,0)-Date.now());
     }
     TerryHat();
+    reduced.addEventListener("change",TerryHat);
     phoneLayout.addEventListener("change",PlaceGreeting);
     narrow.addEventListener("change",PlaceGreeting);
     portrait.addEventListener("change",PlaceGreeting);
