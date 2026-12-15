@@ -19,7 +19,18 @@ try {
       selector=birthday ? "#birthdayConfetti" : "#christmasSnow",
       page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,
         reducedMotion:startsOnHoliday ? "reduce" : "no-preference"}),effect=page.locator(selector);
-    const downloads=[];
+    const downloads=[],balloons=page.locator("#birthdayBalloons");
+    async function checkOverlay() {
+      await page.waitForFunction(()=>{
+        const c=document.getElementById("birthdayBalloons"),rect=c?.getBoundingClientRect();
+        return rect?.x===0 && rect.y===0 && rect.width===innerWidth && rect.height===innerHeight;
+      });
+      assert(await balloons.evaluate(c=>{
+        const style=getComputedStyle(c);
+        return style.pointerEvents==="none" && Number(style.zIndex)>1000 &&
+          !document.elementsFromPoint(innerWidth/2,innerHeight/2).includes(c);
+      }),"balloons cover the viewport without taking input");
+    }
     page.on("request",r=>{
       if (/\/(Adam\/(Snow\/|Holiday\.js)|Apps\/Terry\/Confetti\.js)/.test(r.url())) downloads.push(r.url());
     });
@@ -65,24 +76,26 @@ try {
       assert.equal(await effect.evaluate(c=>getComputedStyle(c).pointerEvents),"none");
       if (birthday) {
         assert.equal(await effect.evaluate(c=>getComputedStyle(c).zIndex),"-1");
-        // Only the balloons have white highlights. Track the one in the left margin.
-        const rising=await effect.evaluate(async c=>{
-          const ctx=c.getContext("2d");
+        await checkOverlay();
+        // Track the white highlight of the leftmost balloon and measure its width.
+        const rising=await balloons.evaluate(async c=>{
+          const ctx=c.getContext("2d"),width=Math.round(c.width*.1);
           let start;
           for (let i=0;i<90;i++) {
             await new Promise(requestAnimationFrame);
-            const pixels=ctx.getImageData(0,0,50,c.height).data,
-              y=Math.floor(new Uint32Array(pixels.buffer).indexOf(0xffffffff)/50);
+            const pixels=new Uint32Array(ctx.getImageData(0,0,width,c.height).data.buffer),
+              y=Math.floor(pixels.indexOf(0xffffffff)/width);
             if (y<0) continue;
             start??=y;
-            if (y<start-2) return true;
+            if (y<start-2) return pixels.slice((y+15)*width,(y+16)*width).filter(Boolean).length;
           }
-          return false;
+          return 0;
         });
-        assert(rising,"the birthday balloons rise through the confetti");
+        assert.equal(rising,40,"the rising balloon is 40 pixels wide");
       }
       await page.evaluate(()=>document.body.classList.add("fakefs"));
       await effect.waitFor({state:"hidden"});
+      if (birthday) await checkOverlay();
       await page.evaluate(()=>document.body.classList.remove("fakefs"));
       await effect.waitFor();
       await page.setViewportSize({width:390,height:844});
@@ -91,11 +104,12 @@ try {
         return r.width===innerWidth && r.bottom===Math.floor(document.getElementById("tpad").getBoundingClientRect().top);
       },selector);
       if (birthday) {
+        await checkOverlay();
         await page.locator("#frame #birthday").waitFor();
         assert(await effect.evaluate(c=>{
           const r=document.querySelector("#birthday > div").getBoundingClientRect();
           return !c.getContext("2d").getImageData(r.x,r.y,r.width,r.height).data.some(n=>n>0);
-        }),"the birthday greeting stays clear");
+        }),"the confetti leaves the greeting clear");
       }
       await page.setViewportSize({width:844,height:390});
       await page.waitForFunction(selector=>{
@@ -104,6 +118,7 @@ try {
           r.right<=document.querySelector("#touchui .tlr").getBoundingClientRect().left;
       },selector);
       if (birthday) {
+        await checkOverlay();
         await page.locator("#menuActions #birthday").waitFor({state:"attached"});
         await page.setViewportSize({width:1024,height:768});
         await page.locator("#terryWin #birthday").waitFor();
@@ -113,7 +128,7 @@ try {
     }
     assert.equal(downloads.some(u=>u.endsWith("/Confetti.js")),birthday);
     assert.equal(downloads.some(u=>u.includes("/Adam/Snow/")),!birthday);
-    assert.equal(await page.locator("#birthdayConfetti,#christmasSnow").count(),0);
+    assert.equal(await page.locator("#birthdayConfetti,#birthdayBalloons,#christmasSnow").count(),0);
     await page.close();
   }
   for (const mobile of [false,true]) {

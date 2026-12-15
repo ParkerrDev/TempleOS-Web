@@ -20,30 +20,29 @@ function balloonStrip() {
   return strip;
 }
 
-// Horizontal position, initial progress, color, scale. The outside pair
-// float up the margins beside the windows and the phone's greeting.
+// Horizontal position, initial progress, color, scale.
 const balloons=[
   [0,.20,0,2],[1,.65,1,2],[.15,.44,3,2],[.31,.13,2,3],
   [.47,.78,1,2],[.62,.52,0,3],[.76,.32,2,2],[.88,.09,3,2]
 ];
 
-function floatBalloons(ctx,state,time,view,guest) {
-  const {dt,w,h,phone,top}=view,{strip,progress}=state,
-    space=phone ? h+top-guest.getBoundingClientRect().bottom : h;
-  if (!strip.width || space<60) return;
+function floatBalloons(ctx,state,{dt,w,h,phone}) {
+  const {strip,progress}=state;
+  if (!strip.width) return;
+  state.time+=dt;
   ctx.imageSmoothingEnabled=false;
   for (let i=0;i<(phone ? 2 : balloons.length);i++) {
-    const [lane,offset,color,size]=balloons[i],s=w<370 ? 1 : size,span=space+48*s;
-    progress[i]+=dt*(i<2 ? 34 : 24+i*3)/span;
-    const y=Math.round(h-(progress[i]%1)*span),phase=time*1.4+offset*turn,
+    const [lane,offset,color,size]=balloons[i],s=w<370 ? 1.25 : size+.5,span=h+48*s;
+    progress[i]+=dt*(i<2 ? 68 : 48+i*6)/span;
+    const y=Math.round(h-(progress[i]%1)*span),phase=state.time*1.4+offset*turn,
       swing=Math.sin(phase)*.7+Math.sin(phase*.52)*.3,
-      x=Math.round(26+(w-52)*lane+swing*(i<2 ? 7 : 22)),
+      x=Math.round(phone ? w*(.22+.56*lane)+swing*14 : w*(.045+.91*lane)+swing*22),
       tile=(color+Math.floor(progress[i]))%4;
     // Each point on the trailing string follows the knot with a small delay.
     ctx.fillStyle="#aaa";
     for (let j=0;j<26*s;j++) {
       const lag=j/(26*s),wave=Math.sin(phase-j*.16/s)-Math.sin(phase);
-      ctx.fillRect(x+Math.round(s*(2*wave-3*lag*Math.cos(phase))),y+21*s+j,1,1);
+      ctx.fillRect(x+Math.round(s*(2*wave-3*lag*Math.cos(phase))),y+Math.round(21*s)+j,1,1);
     }
     ctx.drawImage(strip,tile*16,0,16,22,x-8*s,y,16*s,22*s);
   }
@@ -99,10 +98,11 @@ function draw(ctx,p) {
 
 export function start(signal) {
   if (signal.aborted) return;
-  const pieces=[],burst=[],floating={strip:balloonStrip(),progress:balloons.map(b=>b[1])},
+  const pieces=[],burst=[],floating={strip:balloonStrip(),progress:balloons.map(b=>b[1]),time:0},
     header=document.querySelector("header"),
     guest=document.getElementById("canvas"),message=document.querySelector("#birthday > div");
   let time=0,width,height;
+  animate("birthdayBalloons",signal,(ctx,view)=>floatBalloons(ctx,floating,view),{foreground:true});
   animate("birthdayConfetti",signal,(ctx,view)=>{
     const {dt,w,h,phone,left,top}=view;
     if (width!==w || height!==h) {
@@ -123,7 +123,6 @@ export function start(signal) {
       while (pieces.length<count) pieces.push(paper(w,h));
     }
     time+=dt;
-    floatBalloons(ctx,floating,time,view,guest);
     for (const p of pieces) {
       flutter(p,time,dt);
       if (p.y>h+8) {p.x=rand()*w;p.y=-24;}
