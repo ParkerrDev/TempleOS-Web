@@ -61,7 +61,7 @@ export async function playTerrySprite(canvas)
   const win=canvas.closest("#terryWin"),hat=win.querySelector("#terryHat");
   let image,dx,dy;
   function UpdateHat() {
-    if (image && win.classList.contains("birthday")) PlaceHat(hat,image,dx,dy);
+    if (image && win.dataset.hat) PlaceHat(hat,image,dx,dy);
   }
   //Midnight can come while reduced motion holds the current frame.
   new ResizeObserver(UpdateHat).observe(canvas.parentElement,{box:"border-box"});

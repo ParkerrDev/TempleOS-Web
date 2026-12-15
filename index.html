@@ -156,7 +156,8 @@
     #birthday { display:none; }
     #birthday:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:8px; flex:none;
                               font-size:10px; line-height:1.4; color:white; white-space:nowrap; }
-    #birthday::before, #terryHat { background:url("Apps/Terry/PartyHat.svg") center / contain no-repeat; }
+    #birthday::before, [data-hat="party"] #terryHat { background:url("Apps/Terry/PartyHat.svg") center / contain no-repeat; }
+    [data-hat="santa"] #terryHat { background:url("Apps/Terry/SantaHat.svg") center / contain no-repeat; }
     #birthday::before { content:""; width:40px; height:40px; }
 
     @font-face { font-family:WinChrome100; src:url('Adam/Fonts/WinChrome-100.woff2'); font-display:block; }
@@ -360,11 +361,11 @@
 
     .keyswin { padding:8px 6px 6px; }
     .terrywin { padding:6px; text-align:center; }
-    .terrywin.birthday { background:var(--white) url("Apps/Terry/Balloons.svg") center 6px / min(100%,248px) auto no-repeat; }
+    .terrywin[data-hat="party"] { background:var(--white) url("Apps/Terry/Balloons.svg") center 6px / min(100%,248px) auto no-repeat; }
     #terryPortrait { position:relative; width:fit-content; margin:auto; }
-    .birthday #terryPortrait { padding-top:20px; }
+    [data-hat] #terryPortrait { padding-top:20px; }
     #terryHat { display:none; position:absolute; top:0; left:0; width:28px; height:28px; pointer-events:none; }
-    .birthday #terrySprite[data-format] + #terryHat { display:block; }
+    [data-hat] #terrySprite[data-format] + #terryHat { display:block; }
     #terryWin #birthday { margin-top:4px; color:var(--blue); }
     #terryWin #birthday .y { color:var(--purple); }
     #terryWin #birthday::before { content:none; }
@@ -723,7 +724,7 @@
 
   <input id="mobInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Screen keyboard input" tabindex="-1" />
   <script>
-  //Terry's birthday follows the visitor's calendar, even when the guest clock is paused.
+  //Terry's hats follow the visitor's calendar, even when the guest clock is paused.
   {
     const greeting=document.getElementById("birthday"), terry=greeting.parentElement,
       narrow=matchMedia("(max-width:979.98px)"), portraitBox=document.getElementById("terryPortrait"),
@@ -739,20 +740,22 @@
         else target.append(greeting);
       }
     }
-    function Birthday() {
-      const today=new Date(), show=today.getMonth()===11 && today.getDate()===15;
-      terry.classList.toggle("birthday",show);
-      greeting.hidden=!show;
+    function TerryHat() {
+      const today=new Date(), decemberDay=today.getMonth()===11 ? today.getDate() : 0;
+      if (decemberDay===15) terry.dataset.hat="party";
+      else if (decemberDay===25) terry.dataset.hat="santa";
+      else delete terry.dataset.hat;
+      greeting.hidden=decemberDay!==15;
       PlaceGreeting();
       clearTimeout(midnight);
-      midnight=setTimeout(Birthday,today.setHours(24,0,0,0)-Date.now());
+      midnight=setTimeout(TerryHat,today.setHours(24,0,0,0)-Date.now());
     }
-    Birthday();
+    TerryHat();
     phoneLayout.addEventListener("change",PlaceGreeting);
     narrow.addEventListener("change",PlaceGreeting);
     portrait.addEventListener("change",PlaceGreeting);
-    document.addEventListener("visibilitychange",Birthday);
-    addEventListener("pageshow",Birthday);
+    document.addEventListener("visibilitychange",TerryHat);
+    addEventListener("pageshow",TerryHat);
   }
   </script>
   <script type="module" src="Adam/WinMgr.js"></script>

@@ -13,33 +13,37 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM ||
   "/usr/bin/chromium",headless:true,args:["--no-sandbox"]});
 let contexts=[];
 try {
-  //The visitor's midnight can be hours after UTC midnight. Keep the tab open
-  //across both boundaries, with the guest offline.
-  for (const day of [14,15]) {
+  //Cross local midnight into and out of each holiday with the guest offline.
+  for (const day of [14,15,24,25]) {
     const page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,reducedMotion:"reduce"});
     await page.route("**/hemu/*.gz",route=>route.abort());
     await page.clock.install({time:new Date(`2030-12-${day}T23:59:00-08:00`)});
     await page.goto("http://localhost:8181/");
     await page.evaluate(()=>dispatchEvent(new CustomEvent("osstate",{detail:{ready:true}})));
     await page.locator("#terrySprite[data-format]").waitFor();
-    async function checkBirthday(birthday) {
+    async function checkHat(date) {
+      const birthday=date===15,icon=birthday?"PartyHat.svg":date===25?"SantaHat.svg":null;
       assert.equal(await page.locator("#terryWin #birthday").isVisible(),birthday);
-      assert.equal(await page.locator("#terryHat").isVisible(),birthday);
+      assert.equal(await page.locator("#terryHat").isVisible(),!!icon);
       const balloons=await page.locator("#terryWin").evaluate(w=>getComputedStyle(w).backgroundImage);
       assert.equal(balloons.includes("Balloons.svg"),birthday);
-      if (birthday) {
+      if (icon) {
+        const background=await page.locator("#terryHat").evaluate(h=>getComputedStyle(h).backgroundImage);
+        assert(background.includes(icon));
         await page.waitForFunction(()=>document.getElementById("terryHat").style.translate);
         const sprite=await page.locator("#terrySprite").boundingBox(),
-          hat=await page.locator("#terryHat").boundingBox(),
-          message=await page.locator("#birthday").boundingBox(),
-          button=await page.locator("#terryRandom").boundingBox();
+          hat=await page.locator("#terryHat").boundingBox();
         assert(hat.y<sprite.y && hat.y+hat.height>sprite.y,"the brim reaches Terry's head");
-        assert(message.y>=sprite.y+sprite.height && message.y+message.height<=button.y);
+        if (birthday) {
+          const message=await page.locator("#birthday").boundingBox(),
+            button=await page.locator("#terryRandom").boundingBox();
+          assert(message.y>=sprite.y+sprite.height && message.y+message.height<=button.y);
+        }
       }
     }
-    await checkBirthday(day===15);
+    await checkHat(day);
     await page.clock.fastForward(61000);
-    await checkBirthday(day===14);
+    await checkHat(day+1);
     if (day===14) {
       await page.setViewportSize({width:390,height:844});
       await page.locator("#frame #birthday").waitFor();
