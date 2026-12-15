@@ -3,6 +3,24 @@
 import {GrLoad} from "../Sprites/Gr.js";
 import {createSpritePlayer} from "../Sprites/SpritePlayer.js";
 
+function PlaceHat(hat,image,dx,dy)
+{//In both clips the first four rows of opaque pixels are the crown.
+  const {width,data}=image;
+  let first=3;
+  while (first<data.length && !data[first]) first+=4;
+  if (first>=data.length) return;
+  const top=Math.floor(first/(4*width)),end=Math.min(data.length,(top+4)*width*4);
+  let left=width,right=0;
+  for (let i=first;i<end;i+=4) {
+    if (!data[i]) continue;
+    const x=(i-3)/4%width;
+    left=Math.min(left,x);
+    right=Math.max(right,x);
+  }
+  //The brim is centered at x=11, with 20 pixels of room above the canvas.
+  hat.style.translate=(dx+Math.round((left+right)/2)-11)+"px "+(dy+top)+"px";
+}
+
 export async function playTerrySprite(canvas)
 {//Plays each clip forward, then back, then the next, in a canvas sized
 //for the largest frame (as index.html sizes it), so nothing moves.
@@ -40,6 +58,13 @@ export async function playTerrySprite(canvas)
     canvas.width=w;
     canvas.height=h;
   }
+  const win=canvas.closest("#terryWin"),hat=win.querySelector("#terryHat");
+  let image,dx,dy;
+  function UpdateHat() {
+    if (image && win.classList.contains("birthday")) PlaceHat(hat,image,dx,dy);
+  }
+  //Midnight can come while reduced motion holds the current frame.
+  new ResizeObserver(UpdateHat).observe(canvas.parentElement,{box:"border-box"});
   player=createSpritePlayer({count:seq.length,delayMs:clips[0].delay,
     hidden:()=>document.hidden || !canvas.getBoundingClientRect().height,
     draw(index) {
@@ -47,8 +72,11 @@ export async function playTerrySprite(canvas)
       if (gr.width!=last_w || gr.height!=last_h) {
         ctx.clearRect(0,0,w,h);last_w=gr.width;last_h=gr.height;
       }
-      ctx.putImageData(new ImageData(toRGBA(gr.indices,gr.width,gr.height),
-        gr.width,gr.height),w-gr.width>>1,h-gr.height);
+      image=new ImageData(toRGBA(gr.indices,gr.width,gr.height),gr.width,gr.height);
+      dx=(w-gr.width)>>1;
+      dy=h-gr.height;
+      ctx.putImageData(image,dx,dy);
+      UpdateHat();
     }});
   canvas.dataset.format="TempleOS GR";
   player.play();

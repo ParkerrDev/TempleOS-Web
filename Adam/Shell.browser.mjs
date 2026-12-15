@@ -16,14 +16,26 @@ try {
   //The visitor's midnight can be hours after UTC midnight. Keep the tab open
   //across both boundaries, with the guest offline.
   for (const day of [14,15]) {
-    const page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true});
+    const page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,reducedMotion:"reduce"});
     await page.route("**/hemu/*.gz",route=>route.abort());
     await page.clock.install({time:new Date(`2030-12-${day}T23:59:00-08:00`)});
     await page.goto("http://localhost:8181/");
+    await page.evaluate(()=>dispatchEvent(new CustomEvent("osstate",{detail:{ready:true}})));
+    await page.locator("#terrySprite[data-format]").waitFor();
     async function checkBirthday(birthday) {
-      assert.equal(await page.locator("header #birthday").isVisible(),birthday);
+      assert.equal(await page.locator("#terryWin #birthday").isVisible(),birthday);
+      assert.equal(await page.locator("#terryHat").isVisible(),birthday);
       const balloons=await page.locator("#terryWin").evaluate(w=>getComputedStyle(w).backgroundImage);
       assert.equal(balloons.includes("Balloons.svg"),birthday);
+      if (birthday) {
+        await page.waitForFunction(()=>document.getElementById("terryHat").style.translate);
+        const sprite=await page.locator("#terrySprite").boundingBox(),
+          hat=await page.locator("#terryHat").boundingBox(),
+          message=await page.locator("#birthday").boundingBox(),
+          button=await page.locator("#terryRandom").boundingBox();
+        assert(hat.y<sprite.y && hat.y+hat.height>sprite.y,"the brim reaches Terry's head");
+        assert(message.y>=sprite.y+sprite.height && message.y+message.height<=button.y);
+      }
     }
     await checkBirthday(day===15);
     await page.clock.fastForward(61000);
@@ -34,7 +46,7 @@ try {
       await page.setViewportSize({width:844,height:390});
       await page.locator("#menuActions #birthday").waitFor({state:"attached"});
       await page.setViewportSize({width:1024,height:768});
-      await page.locator("header #birthday").waitFor();
+      await page.locator("#terryWin #birthday").waitFor();
     }
     await page.close();
   }

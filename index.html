@@ -154,13 +154,10 @@
     header h1 { font-size:12px; font-weight:normal; color:#fff; font-family:'TempleOS','dos_vga',monospace; }
     header p { font-size:12px; max-width:1000px; line-height:1.0; }
     #birthday { display:none; }
-    .birthday header { width:min(1090px,96vw); align-items:center; }
-    .birthday header p { text-wrap:balance; }
-    .birthday header p :is(a,span) { white-space:nowrap; }
-    .birthday #birthday { display:flex; align-items:center; gap:8px; flex:none; margin-left:auto;
-                          line-height:1.4; color:white; white-space:nowrap; }
-    #birthday::before { content:""; width:56px; height:56px; background:url("Apps/Terry/PartyHat.svg") center / contain no-repeat; }
-    .birthday .terrywin { background:var(--white) url("Apps/Terry/Balloons.svg") center 6px / min(100%,248px) auto no-repeat; }
+    #birthday:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:8px; flex:none;
+                              font-size:10px; line-height:1.4; color:white; white-space:nowrap; }
+    #birthday::before, #terryHat { background:url("Apps/Terry/PartyHat.svg") center / contain no-repeat; }
+    #birthday::before { content:""; width:40px; height:40px; }
 
     @font-face { font-family:WinChrome100; src:url('Adam/Fonts/WinChrome-100.woff2'); font-display:block; }
     @font-face { font-family:WinChrome125; src:url('Adam/Fonts/WinChrome-125.woff2'); font-display:block; }
@@ -363,6 +360,14 @@
 
     .keyswin { padding:8px 6px 6px; }
     .terrywin { padding:6px; text-align:center; }
+    .terrywin.birthday { background:var(--white) url("Apps/Terry/Balloons.svg") center 6px / min(100%,248px) auto no-repeat; }
+    #terryPortrait { position:relative; width:fit-content; margin:auto; }
+    .birthday #terryPortrait { padding-top:20px; }
+    #terryHat { display:none; position:absolute; top:0; left:0; width:28px; height:28px; pointer-events:none; }
+    .birthday #terrySprite[data-format] + #terryHat { display:block; }
+    #terryWin #birthday { margin-top:4px; color:var(--blue); }
+    #terryWin #birthday .y { color:var(--purple); }
+    #terryWin #birthday::before { content:none; }
     .terrywin #terryRandom { width:auto; min-height:30px; padding:4px 8px; margin:6px auto 0; text-align:center; }
     body.mouse-locked #xcursor { visibility:hidden !important; }
     #terrySprite { display:block; height:176px; width:auto; margin:0 auto; image-rendering:pixelated; }
@@ -441,9 +446,7 @@
       header { width:100%; padding:4px 10px; }
       header .logo, header p { display:none; }
       header h1 { font-size:11px; }
-      .birthday header { flex-wrap:wrap; }
-      .birthday #birthday { font-size:10px; margin:0; }
-      #birthday::before { width:40px; height:40px; }
+      header:has(#birthday:not([hidden])) { flex-wrap:wrap; }
       #topbar { padding:2px 6px; }
       #tb-key, #tb-date, #tb-time { display:none; }
       #mobileBar { display:flex; position:sticky; top:0; z-index:900; gap:6px; padding:5px 8px; background:var(--blue); }
@@ -498,7 +501,7 @@
     html.phone #frame #birthday { grid-area:scr; margin:75vw auto 0; align-self:stretch;
       min-height:0; overflow:hidden; pointer-events:none; }
     html.phone #frame.keys-open #birthday, html.phone #frame.fsmode #birthday { display:none; }
-    html.phone #menuActions #birthday { justify-content:center; background:var(--blue); font-size:10px; }
+    html.phone #menuActions #birthday { background:var(--blue); }
     html.phone #frame > #touchui { display:contents; }
     html.phone #frame > #touchui > *, html.phone #frame #fsExit { position:relative; inset:auto; margin:0; }
     html.phone #frame #joy { grid-area:joy; width:var(--side); height:var(--side); }
@@ -603,10 +606,9 @@
     <div class="htxt">
       <h1>TempleOS in your browser</h1>
       <p>Powered by <a href="https://github.com/ParkerrDev/HEMU">Holy Emulator (HEMU)</a>,
-         <span>an x86-64 emulator for the web.</span>
+         an x86-64 emulator for the web.
          <a href="https://github.com/ParkerrDev/TempleOS-Web">TempleOS-Web source →</a></p>
     </div>
-    <div id="birthday"><div><span class="y">Happy birthday, Terry!</span><br>Thank you for TempleOS.</div></div>
   </header>
 
   <div id="mobileBar" aria-label="Desktop tools">
@@ -702,7 +704,15 @@
         <button id="restartBtn" title="Reload TempleOS in place - keeps your other windows open"><span class="ico"><svg><use href="#i-restart"/></svg></span> Restart</button>
         </div>
       </div>
-      <div id="terryWin" class="win terrywin" data-title="Terry" data-icon="terry"><span class="close">[X]</span><canvas id="terrySprite" width="128" height="176" role="button" tabindex="0" aria-label="Terry A. Davis, animated TempleOS sprite"></canvas><button id="terryRandom" type="button" title="Play a random Terry video">Random video</button></div>
+      <div id="terryWin" class="win terrywin" data-title="Terry" data-icon="terry">
+        <span class="close">[X]</span>
+        <div id="terryPortrait">
+          <canvas id="terrySprite" width="128" height="176" role="button" tabindex="0" aria-label="Terry A. Davis, animated TempleOS sprite"></canvas>
+          <span id="terryHat" aria-hidden="true"></span>
+        </div>
+        <div id="birthday" hidden><div><span class="y">Happy birthday, Terry!</span><br>Thank you for TempleOS.</div></div>
+        <button id="terryRandom" type="button" title="Play a random Terry video">Random video</button>
+      </div>
     </div>
   </div>
 
@@ -715,27 +725,31 @@
   <script>
   //Terry's birthday follows the visitor's calendar, even when the guest clock is paused.
   {
-    const root=document.documentElement, greeting=document.getElementById("birthday"),
+    const greeting=document.getElementById("birthday"), terry=greeting.parentElement,
+      narrow=matchMedia("(max-width:979.98px)"), portraitBox=document.getElementById("terryPortrait"),
       portrait=matchMedia("(max-aspect-ratio:2/3) and (min-height:480px)"),
-      header=greeting.parentElement, frame=document.getElementById("frame"), menu=document.getElementById("menuActions");
+      header=document.querySelector("header"), frame=document.getElementById("frame"), menu=document.getElementById("menuActions");
     let midnight;
     function PlaceGreeting() {
-      const target=!phoneLayout.matches || !root.classList.contains("birthday") ? header :
-        portrait.matches ? frame : menu;
+      const target=greeting.hidden ? terry : phoneLayout.matches ? (portrait.matches ? frame : menu) :
+        narrow.matches ? header : terry;
       if (greeting.parentElement!==target) {
-        if (target===menu) menu.prepend(greeting);
+        if (target===terry) portraitBox.after(greeting);
+        else if (target===menu) menu.prepend(greeting);
         else target.append(greeting);
       }
     }
     function Birthday() {
       const today=new Date(), show=today.getMonth()===11 && today.getDate()===15;
-      root.classList.toggle("birthday",show);
+      terry.classList.toggle("birthday",show);
+      greeting.hidden=!show;
       PlaceGreeting();
       clearTimeout(midnight);
       midnight=setTimeout(Birthday,today.setHours(24,0,0,0)-Date.now());
     }
     Birthday();
     phoneLayout.addEventListener("change",PlaceGreeting);
+    narrow.addEventListener("change",PlaceGreeting);
     portrait.addEventListener("change",PlaceGreeting);
     document.addEventListener("visibilitychange",Birthday);
     addEventListener("pageshow",Birthday);
