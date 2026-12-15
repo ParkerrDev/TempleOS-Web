@@ -731,7 +731,7 @@
       portrait=matchMedia("(max-aspect-ratio:2/3) and (min-height:480px)"),
       header=document.querySelector("header"), frame=document.getElementById("frame"), menu=document.getElementById("menuActions");
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-    let midnight,snow;
+    let midnight,effect;
     function PlaceGreeting() {
       const target=greeting.hidden ? terry : phoneLayout.matches ? (portrait.matches ? frame : menu) :
         narrow.matches ? header : terry;
@@ -748,15 +748,19 @@
       else delete terry.dataset.hat;
       greeting.hidden=decemberDay!==15;
       PlaceGreeting();
-      if (decemberDay!==25 || reduced.matches) {
-        snow?.abort();
-        snow=null;
-      } else if (!snow) {
-        const controller=snow=new AbortController();
-        import("./Adam/Snow/Snow.js").then(m=>m.start(controller.signal)).catch(error=>{
+      const hat=reduced.matches ? null : terry.dataset.hat;
+      if (effect && effect.hat!==hat) {
+        effect.controller.abort();
+        effect=null;
+      }
+      if (hat && !effect) {
+        const controller=new AbortController();
+        effect={hat,controller};
+        const load=hat==="party" ? import("./Apps/Terry/Confetti.js") : import("./Adam/Snow/Snow.js");
+        load.then(m=>m.start(controller.signal)).catch(error=>{
           controller.abort();
-          if (snow===controller) snow=null;
-          console.warn("Could not load Christmas snow",error);
+          if (effect?.controller===controller) effect=null;
+          console.warn("Could not load holiday effect",error);
         });
       }
       clearTimeout(midnight);

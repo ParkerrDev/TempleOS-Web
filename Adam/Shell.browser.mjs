@@ -15,10 +15,14 @@ let contexts=[];
 try {
   //Cross local midnight into and out of each holiday with the guest offline.
   for (const day of [14,15,24,25]) {
-    const page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,
-      reducedMotion:day===25 ? "reduce" : "no-preference"}),snow=page.locator("#christmasSnow");
+    const startsOnHoliday=day===15 || day===25,birthday=day<20,
+      selector=birthday ? "#birthdayConfetti" : "#christmasSnow",
+      page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,
+        reducedMotion:startsOnHoliday ? "reduce" : "no-preference"}),effect=page.locator(selector);
     const downloads=[];
-    page.on("request",r=>{if (r.url().includes("/Adam/Snow/")) downloads.push(r.url());});
+    page.on("request",r=>{
+      if (/\/(Adam\/(Snow\/|Holiday\.js)|Apps\/Terry\/Confetti\.js)/.test(r.url())) downloads.push(r.url());
+    });
     await page.route("**/hemu/*.gz",route=>route.abort());
     await page.clock.install({time:new Date(`2030-12-${day}T23:59:00-08:00`)});
     await page.goto("http://localhost:8181/");
@@ -45,45 +49,54 @@ try {
       }
     }
     await checkHat(day);
-    assert.equal(downloads.length,0,"no snow downloads outside Christmas or with reduced motion");
-    if (day===25) {
+    assert.equal(downloads.length,0,"no effect downloads outside the holiday or with reduced motion");
+    if (startsOnHoliday) {
       await page.emulateMedia({reducedMotion:"no-preference"});
-      await snow.waitFor();
+      await effect.waitFor();
     }
     await page.clock.fastForward(61000);
     await checkHat(day+1);
-    if (day===24) {
-      await snow.waitFor();
-      await page.waitForFunction(()=>{
-        const c=document.getElementById("christmasSnow");
+    if (!startsOnHoliday) {
+      await effect.waitFor();
+      await page.waitForFunction(selector=>{
+        const c=document.querySelector(selector);
         return c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(n=>n>0);
-      });
-      assert.equal(await snow.evaluate(c=>getComputedStyle(c).pointerEvents),"none");
+      },selector);
+      assert.equal(await effect.evaluate(c=>getComputedStyle(c).pointerEvents),"none");
+      if (birthday) assert.equal(await effect.evaluate(c=>getComputedStyle(c).zIndex),"-1");
       await page.evaluate(()=>document.body.classList.add("fakefs"));
-      await snow.waitFor({state:"hidden"});
+      await effect.waitFor({state:"hidden"});
       await page.evaluate(()=>document.body.classList.remove("fakefs"));
-      await snow.waitFor();
+      await effect.waitFor();
       await page.setViewportSize({width:390,height:844});
-      await page.waitForFunction(()=>document.getElementById("christmasSnow").getBoundingClientRect().bottom<=
-        document.getElementById("tpad").getBoundingClientRect().top);
+      await page.waitForFunction(selector=>{
+        const r=document.querySelector(selector).getBoundingClientRect();
+        return r.width===innerWidth && r.bottom===Math.floor(document.getElementById("tpad").getBoundingClientRect().top);
+      },selector);
+      if (birthday) {
+        await page.locator("#frame #birthday").waitFor();
+        assert(await effect.evaluate(c=>{
+          const r=document.querySelector("#birthday > div").getBoundingClientRect();
+          return !c.getContext("2d").getImageData(r.x,r.y,r.width,r.height).data.some(n=>n>0);
+        }),"the birthday greeting stays clear");
+      }
       await page.setViewportSize({width:844,height:390});
-      await page.waitForFunction(()=>{
-        const r=document.getElementById("christmasSnow").getBoundingClientRect();
+      await page.waitForFunction(selector=>{
+        const r=document.querySelector(selector).getBoundingClientRect();
         return r.left>=document.getElementById("tpad").getBoundingClientRect().right &&
           r.right<=document.querySelector("#touchui .tlr").getBoundingClientRect().left;
-      });
+      },selector);
+      if (birthday) {
+        await page.locator("#menuActions #birthday").waitFor({state:"attached"});
+        await page.setViewportSize({width:1024,height:768});
+        await page.locator("#terryWin #birthday").waitFor();
+      }
       await page.emulateMedia({reducedMotion:"reduce"});
-      await snow.waitFor({state:"detached"});
+      await effect.waitFor({state:"detached"});
     }
-    assert.equal(await snow.count(),0);
-    if (day===14) {
-      await page.setViewportSize({width:390,height:844});
-      await page.locator("#frame #birthday").waitFor();
-      await page.setViewportSize({width:844,height:390});
-      await page.locator("#menuActions #birthday").waitFor({state:"attached"});
-      await page.setViewportSize({width:1024,height:768});
-      await page.locator("#terryWin #birthday").waitFor();
-    }
+    assert.equal(downloads.some(u=>u.endsWith("/Confetti.js")),birthday);
+    assert.equal(downloads.some(u=>u.includes("/Adam/Snow/")),!birthday);
+    assert.equal(await page.locator("#birthdayConfetti,#christmasSnow").count(),0);
     await page.close();
   }
   for (const mobile of [false,true]) {
