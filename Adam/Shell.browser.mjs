@@ -63,7 +63,24 @@ try {
         return c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(n=>n>0);
       },selector);
       assert.equal(await effect.evaluate(c=>getComputedStyle(c).pointerEvents),"none");
-      if (birthday) assert.equal(await effect.evaluate(c=>getComputedStyle(c).zIndex),"-1");
+      if (birthday) {
+        assert.equal(await effect.evaluate(c=>getComputedStyle(c).zIndex),"-1");
+        // Only the balloons have white highlights. Track the one in the left margin.
+        const rising=await effect.evaluate(async c=>{
+          const ctx=c.getContext("2d");
+          let start;
+          for (let i=0;i<90;i++) {
+            await new Promise(requestAnimationFrame);
+            const pixels=ctx.getImageData(0,0,50,c.height).data,
+              y=Math.floor(new Uint32Array(pixels.buffer).indexOf(0xffffffff)/50);
+            if (y<0) continue;
+            start??=y;
+            if (y<start-2) return true;
+          }
+          return false;
+        });
+        assert(rising,"the birthday balloons rise through the confetti");
+      }
       await page.evaluate(()=>document.body.classList.add("fakefs"));
       await effect.waitFor({state:"hidden"});
       await page.evaluate(()=>document.body.classList.remove("fakefs"));

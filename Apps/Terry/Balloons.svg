@@ -22,4 +22,10 @@
   <path fill="#0a0" d="M5 53h2v2H5zM27 31h1v3h-1zM115 34h3v1h-3zM98 60h1v3h-1z"/>
   <path fill="#f55" d="M25 63h2v1h-2zM99 44h2v2h-2z"/>
   <path fill="#0aa" d="M6 71h1v2H6zM115 66h2v1h-2z"/>
+  <!-- A second view gives the confetti canvas individual balloons without strings. -->
+  <view id="floating" viewBox="0 88 64 22"/>
+  <use href="#balloon" x="0" y="88" color="#0aa" fill="#55ffff"/>
+  <use href="#balloon" x="16" y="88" color="#a0a" fill="#ff55ff"/>
+  <use href="#balloon" x="32" y="88" color="#a50" fill="#ffff55"/>
+  <use href="#balloon" x="48" y="88" color="#a00" fill="#f55"/>
 </svg>
