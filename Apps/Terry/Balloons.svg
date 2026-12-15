@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 88" shape-rendering="crispEdges">
+  <defs>
+    <g id="balloon">
+      <path fill="currentColor" d="M5 0h6v1h2v1h1v1h1v2h1v8h-1v2h-1v2h-2v1h-2v1H9v2h1v1H6v-1h1v-2H6v-1H4v-1H2v-2H1v-2H0V5h1V3h1V2h1V1h2z"/>
+      <path d="M5 1h6v1h2v2h1v8h-1v2h-2v2H9v1H6v-1H4v-1H3v-2H2v-2H1V5h1V3h1V2h2z"/>
+      <path fill="#fff" d="M5 3h3v1H6v1H5v2H3V5h1V4h1zM3 8h1v2H3z"/>
+    </g>
+    <path id="spark" d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/>
+  </defs>
+  <g fill="none" stroke="#555" stroke-width=".6">
+    <path d="M20.5 26q6 8-2 20t-1 16t-1 13M10.5 39q-4 5 2 13t4 13"/>
+    <path d="M103.5 38q-4 8 3 14t-1 19M113.5 28q4 7-2 18t-3 12t1 6"/>
+  </g>
+  <use href="#balloon" x="13" y="5" color="#0aa" fill="#55ffff"/>
+  <use href="#balloon" x="3" y="18" color="#a00" fill="#f55"/>
+  <use href="#balloon" x="106" y="7" color="#a0a" fill="#ff55ff"/>
+  <use href="#balloon" x="96" y="17" color="#a50" fill="#ffff55"/>
+  <use href="#spark" x="3" y="6" fill="#a0a"/>
+  <use href="#spark" x="24" y="42" fill="#55f"/>
+  <use href="#spark" x="95" y="4" fill="#0aa"/>
+  <use href="#spark" x="115" y="49" fill="#f55"/>
+  <path fill="#0a0" d="M5 53h2v2H5zM27 31h1v3h-1zM115 34h3v1h-3zM98 60h1v3h-1z"/>
+  <path fill="#f55" d="M25 63h2v1h-2zM99 44h2v2h-2z"/>
+  <path fill="#0aa" d="M6 71h1v2H6zM115 66h2v1h-2z"/>
+</svg>

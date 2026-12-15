@@ -6,9 +6,9 @@
   <script>
   //A phone gets the screen-first layout (the phone block at the end of the style): set before the
   //first layout so the screen is sized once.
-  { const phone = matchMedia("(pointer:coarse) and (max-width:979.98px), (pointer:coarse) and (max-height:539.98px)"),
-      set = () => document.documentElement.classList.toggle("phone", phone.matches);
-    set(); phone.addEventListener("change", set);
+  const phoneLayout = matchMedia("(pointer:coarse) and (max-width:979.98px), (pointer:coarse) and (max-height:539.98px)");
+  { const set = () => document.documentElement.classList.toggle("phone", phoneLayout.matches);
+    set(); phoneLayout.addEventListener("change", set);
   }
   </script>
   <title>TempleOS in your browser</title>
@@ -153,6 +153,14 @@
                    background:var(--ltcyan); object-fit:contain; }
     header h1 { font-size:12px; font-weight:normal; color:#fff; font-family:'TempleOS','dos_vga',monospace; }
     header p { font-size:12px; max-width:1000px; line-height:1.0; }
+    #birthday { display:none; }
+    .birthday header { width:min(1090px,96vw); align-items:center; }
+    .birthday header p { text-wrap:balance; }
+    .birthday header p :is(a,span) { white-space:nowrap; }
+    .birthday #birthday { display:flex; align-items:center; gap:8px; flex:none; margin-left:auto;
+                          line-height:1.4; color:white; white-space:nowrap; }
+    #birthday::before { content:""; width:56px; height:56px; background:url("Apps/Terry/PartyHat.svg") center / contain no-repeat; }
+    .birthday .terrywin { background:var(--white) url("Apps/Terry/Balloons.svg") center 6px / min(100%,248px) auto no-repeat; }
 
     @font-face { font-family:WinChrome100; src:url('Adam/Fonts/WinChrome-100.woff2'); font-display:block; }
     @font-face { font-family:WinChrome125; src:url('Adam/Fonts/WinChrome-125.woff2'); font-display:block; }
@@ -433,6 +441,9 @@
       header { width:100%; padding:4px 10px; }
       header .logo, header p { display:none; }
       header h1 { font-size:11px; }
+      .birthday header { flex-wrap:wrap; }
+      .birthday #birthday { font-size:10px; margin:0; }
+      #birthday::before { width:40px; height:40px; }
       #topbar { padding:2px 6px; }
       #tb-key, #tb-date, #tb-time { display:none; }
       #mobileBar { display:flex; position:sticky; top:0; z-index:900; gap:6px; padding:5px 8px; background:var(--blue); }
@@ -483,6 +494,11 @@
       grid-template-areas:"scr scr scr scr scr" ". joy pad bar ." ". joy pad lr ." "keys keys keys keys keys"; }
     html.phone #frame canvas#canvas { grid-area:scr; width:100%; height:100%; max-width:none; max-height:none; align-self:start; justify-self:center; }
     html.phone #frame #loadui { grid-area:scr; position:relative; inset:auto; align-self:stretch; }
+    /* Only use the black space below the 4:3 screen, never a control or a guest pixel. */
+    html.phone #frame #birthday { grid-area:scr; margin:75vw auto 0; align-self:stretch;
+      min-height:0; overflow:hidden; pointer-events:none; }
+    html.phone #frame.keys-open #birthday, html.phone #frame.fsmode #birthday { display:none; }
+    html.phone #menuActions #birthday { justify-content:center; background:var(--blue); font-size:10px; }
     html.phone #frame > #touchui { display:contents; }
     html.phone #frame > #touchui > *, html.phone #frame #fsExit { position:relative; inset:auto; margin:0; }
     html.phone #frame #joy { grid-area:joy; width:var(--side); height:var(--side); }
@@ -587,9 +603,10 @@
     <div class="htxt">
       <h1>TempleOS in your browser</h1>
       <p>Powered by <a href="https://github.com/ParkerrDev/HEMU">Holy Emulator (HEMU)</a>,
-         an x86-64 emulator for the web.
+         <span>an x86-64 emulator for the web.</span>
          <a href="https://github.com/ParkerrDev/TempleOS-Web">TempleOS-Web source →</a></p>
     </div>
+    <div id="birthday"><div><span class="y">Happy birthday, Terry!</span><br>Thank you for TempleOS.</div></div>
   </header>
 
   <div id="mobileBar" aria-label="Desktop tools">
@@ -695,6 +712,35 @@
   </main>
 
   <input id="mobInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Screen keyboard input" tabindex="-1" />
+  <script>
+  //Terry's birthday follows the visitor's calendar, even when the guest clock is paused.
+  {
+    const root=document.documentElement, greeting=document.getElementById("birthday"),
+      portrait=matchMedia("(max-aspect-ratio:2/3) and (min-height:480px)"),
+      header=greeting.parentElement, frame=document.getElementById("frame"), menu=document.getElementById("menuActions");
+    let midnight;
+    function PlaceGreeting() {
+      const target=!phoneLayout.matches || !root.classList.contains("birthday") ? header :
+        portrait.matches ? frame : menu;
+      if (greeting.parentElement!==target) {
+        if (target===menu) menu.prepend(greeting);
+        else target.append(greeting);
+      }
+    }
+    function Birthday() {
+      const today=new Date(), show=today.getMonth()===11 && today.getDate()===15;
+      root.classList.toggle("birthday",show);
+      PlaceGreeting();
+      clearTimeout(midnight);
+      midnight=setTimeout(Birthday,today.setHours(24,0,0,0)-Date.now());
+    }
+    Birthday();
+    phoneLayout.addEventListener("change",PlaceGreeting);
+    portrait.addEventListener("change",PlaceGreeting);
+    document.addEventListener("visibilitychange",Birthday);
+    addEventListener("pageshow",Birthday);
+  }
+  </script>
   <script type="module" src="Adam/WinMgr.js"></script>
   <script type="module" src="Adam/Os.js"></script>
 </body>

@@ -13,6 +13,31 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM ||
   "/usr/bin/chromium",headless:true,args:["--no-sandbox"]});
 let contexts=[];
 try {
+  //The visitor's midnight can be hours after UTC midnight. Keep the tab open
+  //across both boundaries, with the guest offline.
+  for (const day of [14,15]) {
+    const page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true});
+    await page.route("**/hemu/*.gz",route=>route.abort());
+    await page.clock.install({time:new Date(`2030-12-${day}T23:59:00-08:00`)});
+    await page.goto("http://localhost:8181/");
+    async function checkBirthday(birthday) {
+      assert.equal(await page.locator("header #birthday").isVisible(),birthday);
+      const balloons=await page.locator("#terryWin").evaluate(w=>getComputedStyle(w).backgroundImage);
+      assert.equal(balloons.includes("Balloons.svg"),birthday);
+    }
+    await checkBirthday(day===15);
+    await page.clock.fastForward(61000);
+    await checkBirthday(day===14);
+    if (day===14) {
+      await page.setViewportSize({width:390,height:844});
+      await page.locator("#frame #birthday").waitFor();
+      await page.setViewportSize({width:844,height:390});
+      await page.locator("#menuActions #birthday").waitFor({state:"attached"});
+      await page.setViewportSize({width:1024,height:768});
+      await page.locator("header #birthday").waitFor();
+    }
+    await page.close();
+  }
   for (const mobile of [false,true]) {
     const context=await browser.newContext({viewport:mobile ?
       {width:390,height:844}:{width:1280,height:800},
