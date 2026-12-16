@@ -2,7 +2,7 @@
 
 Run TempleOS in your browser. Write HolyC, play games and save your work.
 
-[Open TempleOS](https://templeosweb.netlify.app/) · [Guide](Doc/Guide.md) · [Watch in full resolution](Doc/Walkthrough.mp4)
+[Open TempleOS](https://templeosweb.netlify.app/) · [Guide](Doc/Guide.md)
 
 <p align="center">
   <a href="https://templeosweb.netlify.app/">
@@ -10,12 +10,9 @@ Run TempleOS in your browser. Write HolyC, play games and save your work.
   </a>
 </p>
 
-<details>
-<summary><b>Watch the 47-second walkthrough</b></summary>
+[Watch the 47-second walkthrough](Doc/Walkthrough.mp4)
 
-[![Browsing files, running HolyC, saving a program to C: and opening Babel](Doc/Demo.webp)](Doc/Walkthrough.mp4)
-
-</details>
+[![Browse files, run HolyC, save a program to C: and open Babel](Doc/Demo.webp)](Doc/Walkthrough.mp4)
 
 <details>
 <summary><b>Using the desktop</b></summary>
