@@ -1,15 +1,26 @@
 # TempleOS-Web
 
-Run TempleOS in your browser. Open **HolyC Editor**, choose **Bouncing lines** and click **Run** to watch the program draw beside its source.
+Run TempleOS in your browser. Write HolyC, play games and save your work.
 
-[![The HolyC editor runs Bouncing lines and the output traces a fan of lines](Doc/Demo.webp)](https://templeosweb.netlify.app/)
+[Open TempleOS](https://templeosweb.netlify.app/) · [Guide](Doc/Guide.md) · [Watch in full resolution](Doc/Walkthrough.mp4)
 
-[Open TempleOS](https://templeosweb.netlify.app/)
+<p align="center">
+  <a href="https://templeosweb.netlify.app/">
+    <img src="https://api.microlink.io?url=https://templeosweb.netlify.app/&amp;screenshot=true&amp;fullpage=true&amp;crop=center&amp;embed=screenshot.url" alt="TempleOS desktop" width="100%">
+  </a>
+</p>
+
+<details>
+<summary><b>Watch the 47-second walkthrough</b></summary>
+
+[![Browsing files, running HolyC, saving a program to C: and opening Babel](Doc/Demo.webp)](Doc/Walkthrough.mp4)
+
+</details>
 
 <details>
 <summary><b>Using the desktop</b></summary>
 
-Click inside the desktop to send it keyboard and mouse input. Press **Esc** to release the mouse. To send Escape to a game, use the **Keys** window.
+Click inside the desktop to use the mouse and keyboard. Press **Esc** to release the pointer. Use the **Keys** window to send Escape to a game.
 
 - **Games** opens the catalog. Run a game in the browser or inside TempleOS, or edit its source.
 - **HolyC Editor** lets you write, format and run HolyC.
@@ -38,7 +49,7 @@ Resuming the capture skips the DVD’s BIOS loader. Compatibility and game check
 <details>
 <summary><b>Build and contribute</b></summary>
 
-Use Node.js 22.19 or later. From a fresh checkout:
+In a fresh checkout with Node.js 22.19 or later, run
 
 ```sh
 while read dir url sha; do git clone -q "$url" "$dir" && git -C "$dir" checkout -q "$sha"; done <Siblings.txt
@@ -58,7 +69,7 @@ Open **http://localhost:8080**. The server sets the isolation headers needed by 
 <details>
 <summary><b>Self-host with Docker</b></summary>
 
-On a Docker host, from a fresh checkout:
+On a Docker host, run these commands in a fresh checkout.
 
 ```sh
 ./gen-cert.sh              # self-signed certificate, ~100-year validity
