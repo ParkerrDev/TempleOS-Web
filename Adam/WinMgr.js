@@ -694,13 +694,7 @@ function MenuClick(e)
   WinOpen(e.currentTarget.id,WinOrigin(e.currentTarget)).catch(console.error);
 }
 
-function DesktopExtras(e)
-{//Optional windows wait until the machine has presented its first frame.
-  if(!e.detail.ready)return;
-  removeEventListener("osstate",DesktopExtras);
-  import("../Apps/Terry/TerryWin.js").catch(console.error);
-}
-addEventListener("osstate",DesktopExtras);
+import("../Apps/Terry/TerryWin.js").catch(console.error);
 
 for (const id in WINS)
   $(id).addEventListener("click",MenuClick);

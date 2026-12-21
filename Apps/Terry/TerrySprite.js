@@ -21,16 +21,19 @@ function PlaceHat(hat,image,dx,dy)
   hat.style.translate=(dx+Math.round((left+right)/2)-11)+"px "+(dy+top)+"px";
 }
 
+async function LoadFrames()
+{//Let the browser prioritize the guest while streaming the independent sprite.
+  const res=await fetch(new URL("./TerrySprites.gr.gz",import.meta.url),{priority:"low"});
+  if (!res.ok) throw new Error("Cannot load Terry sprites.");
+  return new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
 export async function playTerrySprite(canvas)
 {//Plays each clip forward, then back, then the next, in a canvas sized
 //for the largest frame (as index.html sizes it), so nothing moves.
-  let res=await fetch(new URL("./TerrySprites.gr.gz",import.meta.url)),
-    bytes,len,clips,clip,frames,i,offset,player,w=0,h=0,last_w=0,last_h=0;
-  const seq=[],{decodeGR,toRGBA}=await GrLoad(),ctx=canvas.getContext("2d");
-  if (!res.ok)
-    throw new Error("Cannot load Terry sprites.");
-  bytes=new Uint8Array(await new Response(res.body.pipeThrough(
-    new DecompressionStream("gzip"))).arrayBuffer());
+  const [buffer,{decodeGR,toRGBA}]=await Promise.all([LoadFrames(),GrLoad()]),
+    bytes=new Uint8Array(buffer),seq=[],ctx=canvas.getContext("2d");
+  let len,clips,clip,frames,i,offset,player,w=0,h=0,last_w=0,last_h=0;
   if (bytes.length<4) throw new Error("Truncated Terry animation.");
   len=new DataView(bytes.buffer).getUint32(0,true);
   if (len>bytes.length-4) throw new Error("Truncated Terry animation index.");
@@ -58,13 +61,13 @@ export async function playTerrySprite(canvas)
     canvas.width=w;
     canvas.height=h;
   }
-  const win=canvas.closest("#terryWin"),hat=win.querySelector("#terryHat");
+  const win=canvas.closest("#terryWin"),hat=win?.querySelector("#terryHat");
   let image,dx,dy;
   function UpdateHat() {
-    if (image && win.dataset.hat) PlaceHat(hat,image,dx,dy);
+    if (hat && image && win.dataset.hat) PlaceHat(hat,image,dx,dy);
   }
   //Midnight can come while reduced motion holds the current frame.
-  new ResizeObserver(UpdateHat).observe(canvas.parentElement,{box:"border-box"});
+  if (hat) new ResizeObserver(UpdateHat).observe(canvas.parentElement,{box:"border-box"});
   player=createSpritePlayer({count:seq.length,delayMs:clips[0].delay,
     hidden:()=>document.hidden || !canvas.getBoundingClientRect().height,
     draw(index) {

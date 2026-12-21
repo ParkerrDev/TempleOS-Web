@@ -14,6 +14,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM ||
 let page;
 try {
   const context=await browser.newContext({viewport:{width:1440,height:1000}});
+  await context.route("**/TerrySprites.gr.gz",route=>route.fulfill({
+    path:new URL("Apps/Terry/TerrySprites.gr.gz",root).pathname,contentType:"application/gzip"}));
   await context.route("**/hemu/*.gz",async function (route) {
     const name=new URL(route.request().url()).pathname.split("/").pop();
     await route.fulfill({body:await readFile(new URL("hemu/"+name,root)),
@@ -258,6 +260,18 @@ try {
   await page.locator("#pauseBtn").click();
   await page.waitForFunction(function () {return window.passWindows.length;});
   console.log("Pause restores browser ownership; Settings and Play remain accessible");
+  await page.locator("#terrySprite[data-format]").waitFor();
+  const terry=await page.locator("#terryWin .wtitle").boundingBox();
+  await page.mouse.move(terry.x+terry.width/2,terry.y+4);
+  await page.mouse.down();
+  await page.mouse.move(r.x+250*scale,r.y+100*scale,{steps:15});
+  await page.mouse.up();
+  await page.waitForFunction(()=>{
+    const host=window.passWindows.find(w=>w.host=="terryWin");
+    return host && window.passRequests.filter(m=>m.op=="update" &&
+      m.task==host.task && m.gui?.length).length>=2;
+  });
+  console.log("Terry passes into the guest and keeps updating");
   await page.locator("#settingsBtn").click();
   await page.locator("#windowPassthrough").uncheck();
   await page.waitForFunction(function () {return !window.passWindows.length;});

@@ -191,7 +191,9 @@ pixels per cell, so the cost per frame stays bounded on any screen.
 | `hemu/build/hemu*.wasm`, `hemu/build/hemu-smp.json` | matching engines and SMP metadata, compiled at deployment |
 
 The loader overlaps snapshot download, worker startup and engine preparation.
-Visitor presence and the Terry animation wait for the first desktop frame.
+Visitor presence waits for the first desktop frame. Terry plays independently
+in the browser, even when the guest is offline. His canvas also supplies live
+pixels for window passthrough.
 Games, Chat and Terry Search load only when opened. The Games catalog loads separately
 from its editor and runners, with immediate cancellable loading feedback.
 Only populated RAM ranges are inflated and copied into the zeroed 384 MiB guest

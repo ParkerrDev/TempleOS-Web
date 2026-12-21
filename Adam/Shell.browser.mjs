@@ -35,6 +35,12 @@ try {
       if (/\/(Adam\/(Snow\/|Holiday\.js)|Apps\/Terry\/Confetti\.js)/.test(r.url())) downloads.push(r.url());
     });
     await page.route("**/hemu/*.gz",route=>route.abort());
+    let release;
+    const pending=new Promise(resolve=>release=resolve);
+    await page.route("**/TerrySprites.gr.gz",async route=>{
+      await pending;
+      await route.continue();
+    });
     await page.clock.install({time:new Date(`2030-12-${day}T23:59:00-08:00`)});
     await page.goto("http://localhost:8181/");
     const sprite=page.locator("#terrySprite"),hat=page.locator("#terryHat");
@@ -42,7 +48,7 @@ try {
     assert.match(poster,/^url\("data:image\/webp;base64,/);
     assert.equal(await hat.isVisible(),startsOnHoliday);
     const initialHat=await hat.boundingBox();
-    await page.evaluate(()=>dispatchEvent(new CustomEvent("osstate",{detail:{ready:true}})));
+    release();
     await page.locator("#terrySprite[data-format]").waitFor();
     assert.equal(await sprite.evaluate(c=>getComputedStyle(c).backgroundImage),"none");
     if (startsOnHoliday) {
@@ -256,7 +262,6 @@ try {
     for(const direction of ["Left","Right","Up","Down"])
       assert.equal(await page.locator('#keysbar [data-key="Arrow'+direction+'"]').isVisible(),false);
     if(!mobile) {
-      await page.evaluate(()=>dispatchEvent(new CustomEvent("osstate",{detail:{ready:true}})));
       await page.waitForFunction(()=>document.getElementById("terrySprite").dataset.format==="TempleOS GR");
       const first=await page.locator("#terrySprite").evaluate(canvas=>canvas.toDataURL());
       await page.waitForFunction(first=>document.getElementById("terrySprite").toDataURL()!==first,first);
