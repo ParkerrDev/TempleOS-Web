@@ -37,6 +37,9 @@ if (!/^[a-f0-9]{40}$/.test(BUILD || "")) {
 }
 function BuildMark(html)
 {
+  //Keep the inline portrait within the page budget. Leave CSS notes in the source.
+  html=html.replace(/<style>[\s\S]*?<\/style>/,style=>
+    style.replace(/\/\*(?!!)[\s\S]*?\*\//g,"").replace(/^ +/gm,""));
   return html.replace('<span id="tb-build" title="Site build">build development</span>',
     '<span id="tb-build" title="Site build '+BUILD+'">build '+BUILD.slice(0,8)+'</span>');
 }

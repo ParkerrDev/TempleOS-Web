@@ -78,7 +78,7 @@ export async function playTerrySprite(canvas)
       ctx.putImageData(image,dx,dy);
       UpdateHat();
     }});
-  canvas.dataset.format="TempleOS GR";
   player.play();
+  canvas.dataset.format="TempleOS GR";
   return player;
 }

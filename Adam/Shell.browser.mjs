@@ -37,8 +37,26 @@ try {
     await page.route("**/hemu/*.gz",route=>route.abort());
     await page.clock.install({time:new Date(`2030-12-${day}T23:59:00-08:00`)});
     await page.goto("http://localhost:8181/");
+    const sprite=page.locator("#terrySprite"),hat=page.locator("#terryHat");
+    const poster=await sprite.evaluate(c=>getComputedStyle(c).backgroundImage);
+    assert.match(poster,/^url\("data:image\/webp;base64,/);
+    assert.equal(await hat.isVisible(),startsOnHoliday);
+    const initialHat=await hat.boundingBox();
     await page.evaluate(()=>dispatchEvent(new CustomEvent("osstate",{detail:{ready:true}})));
     await page.locator("#terrySprite[data-format]").waitFor();
+    assert.equal(await sprite.evaluate(c=>getComputedStyle(c).backgroundImage),"none");
+    if (startsOnHoliday) {
+      //Reduced motion holds frame zero. The poster and hat should match it exactly.
+      assert.deepEqual(await hat.boundingBox(),initialHat);
+      assert(await sprite.evaluate(async (canvas,url)=>{
+        const img=new Image();
+        img.src=url.slice(5,-2);
+        await img.decode();
+        const still=canvas.cloneNode();
+        still.getContext("2d").drawImage(img,0,0);
+        return still.toDataURL()===canvas.toDataURL();
+      },poster));
+    }
     async function checkHat(date) {
       const birthday=date===15,icon=birthday?"PartyHat.svg":[22,23,24,25,26,27,28].includes(date)?"SantaHat.svg":null;
       assert.equal(await page.locator("#terryWin #birthday").isVisible(),birthday);
