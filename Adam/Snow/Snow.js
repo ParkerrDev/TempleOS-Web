@@ -1,4 +1,4 @@
-// The Omarchy Christmas Mode desktop effect. Only imported on December 25.
+// The Omarchy Christmas Mode desktop effect. Loaded December 22 through 28.
 import {animate} from "../Holiday.js";
 import {SnowField,cap,noise,pitch} from "./Physics.js";
 import {createFrost} from "./Frost.js";

@@ -14,8 +14,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM ||
 let contexts=[];
 try {
   //Cross local midnight into and out of each holiday with the guest offline.
-  for (const day of [14,15,24,25]) {
-    const startsOnHoliday=day===15 || day===25,birthday=day<20,
+  for (const day of [14,15,21,28]) {
+    const startsOnHoliday=day===15 || day===28,birthday=day<20,
       selector=birthday ? "#birthdayConfetti" : "#christmasSnow",
       page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,
         reducedMotion:startsOnHoliday ? "reduce" : "no-preference"}),effect=page.locator(selector);
@@ -40,7 +40,7 @@ try {
     await page.evaluate(()=>dispatchEvent(new CustomEvent("osstate",{detail:{ready:true}})));
     await page.locator("#terrySprite[data-format]").waitFor();
     async function checkHat(date) {
-      const birthday=date===15,icon=birthday?"PartyHat.svg":date===25?"SantaHat.svg":null;
+      const birthday=date===15,icon=birthday?"PartyHat.svg":[22,23,24,25,26,27,28].includes(date)?"SantaHat.svg":null;
       assert.equal(await page.locator("#terryWin #birthday").isVisible(),birthday);
       assert.equal(await page.locator("#terryHat").isVisible(),!!icon);
       const balloons=await page.locator("#terryWin").evaluate(w=>getComputedStyle(w).backgroundImage);
@@ -92,6 +92,14 @@ try {
           return 0;
         });
         assert.equal(rising,40,"the rising balloon is 40 pixels wide");
+      }
+      if (day===21) {
+        const snow=await effect.elementHandle();
+        for (let date=23;date<=28;date++) {
+          await page.clock.fastForward(86400000);
+          await checkHat(date);
+          assert(await snow.evaluate(c=>c.isConnected),"snow stays mounted across Christmas week");
+        }
       }
       await page.evaluate(()=>document.body.classList.add("fakefs"));
       await effect.waitFor({state:"hidden"});

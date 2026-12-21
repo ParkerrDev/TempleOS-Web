@@ -744,7 +744,7 @@
     function TerryHat() {
       const today=new Date(), decemberDay=today.getMonth()===11 ? today.getDate() : 0;
       if (decemberDay===15) terry.dataset.hat="party";
-      else if (decemberDay===25) terry.dataset.hat="santa";
+      else if (decemberDay>=22 && decemberDay<=28) terry.dataset.hat="santa";
       else delete terry.dataset.hat;
       greeting.hidden=decemberDay!==15;
       PlaceGreeting();
