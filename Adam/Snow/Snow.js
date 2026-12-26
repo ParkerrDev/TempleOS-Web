@@ -52,15 +52,23 @@ function sprite(ctx,img,field,g) {
   if (y< -r || (tile<8 && field.covered(x,y))) return;
   const c=tile<8 ? 1 : Math.cos(angle),s=tile<8 ? 0 : Math.sin(angle);
   ctx.setTransform(c,s,-s*area,c*area,x,y);
-  ctx.drawImage(img,tile%8*64,(tile>>3)*64,64,64,-r,-r,2*r,2*r);
+  if (img) {
+    ctx.drawImage(img,tile%8*64,(tile>>3)*64,64,64,-r,-r,2*r,2*r);
+    return;
+  }
+  // Keep the same trajectories while the sprite sheet loads or if it fails.
+  ctx.fillStyle=tile<8 ? "#edf6ff99" : "#fbfeffdb";
+  ctx.beginPath();
+  ctx.arc(0,0,Math.min(r*.55,3),0,2*Math.PI);
+  ctx.fill();
 }
 
-export async function start(signal) {
+export function start(signal) {
   if (signal.aborted) return;
-  const img=new Image();
-  img.src=new URL("./Flakes.png",import.meta.url);
-  await img.decode();
-  if (signal.aborted) return;
+  const sheet=new Image();
+  let img;
+  sheet.addEventListener("load",()=>{img=sheet;},{once:true,signal});
+  sheet.src=new URL("./Flakes.png",import.meta.url);
 
   const field=new SnowField();
   let pointer,top=0,left=0,active=performance.now(),frost,amount=0,painted=0;

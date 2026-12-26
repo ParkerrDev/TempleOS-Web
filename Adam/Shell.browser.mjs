@@ -34,6 +34,7 @@ try {
     page.on("request",r=>{
       if (/\/(Adam\/(Snow\/|Holiday\.js)|Apps\/Terry\/Confetti\.js)/.test(r.url())) downloads.push(r.url());
     });
+    if (day===28) await page.route("**/Flakes.png",route=>route.abort());
     await page.route("**/hemu/*.gz",route=>route.abort());
     let release;
     const pending=new Promise(resolve=>release=resolve);
@@ -85,19 +86,26 @@ try {
     }
     await checkHat(day);
     assert.equal(downloads.length,0,"no effect downloads outside the holiday or with reduced motion");
-    if (startsOnHoliday) {
-      await page.emulateMedia({reducedMotion:"no-preference"});
-      await effect.waitFor();
-    }
-    await page.clock.fastForward(61000);
-    await checkHat(day+1);
-    if (!startsOnHoliday) {
-      await effect.waitFor();
+    async function checkPaint() {
       await page.waitForFunction(selector=>{
         const c=document.querySelector(selector);
         return c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(n=>n>0);
       },selector);
       assert.equal(await effect.evaluate(c=>getComputedStyle(c).pointerEvents),"none");
+    }
+    if (startsOnHoliday) {
+      await page.emulateMedia({reducedMotion:"no-preference"});
+      await effect.waitFor();
+      if (day===28) {
+        assert(downloads.some(u=>u.endsWith("/Flakes.png")));
+        await checkPaint();
+      }
+    }
+    await page.clock.fastForward(61000);
+    await checkHat(day+1);
+    if (!startsOnHoliday) {
+      await effect.waitFor();
+      await checkPaint();
       if (birthday) {
         assert.equal(await effect.evaluate(c=>getComputedStyle(c).zIndex),"-1");
         await checkOverlay();
