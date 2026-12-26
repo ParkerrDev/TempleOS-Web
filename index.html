@@ -760,7 +760,7 @@
       if (hat && !effect) {
         const controller=new AbortController();
         effect={hat,controller};
-        const load=hat==="party" ? import("./Apps/Terry/Confetti.js") : import("./Adam/Snow/Snow.js");
+        const load=hat==="party" ? import("./Apps/Terry/Confetti.js") : import("./Adam/Snow/Renderer.js");
         load.then(m=>m.start(controller.signal)).catch(error=>{
           controller.abort();
           if (effect?.controller===controller) effect=null;

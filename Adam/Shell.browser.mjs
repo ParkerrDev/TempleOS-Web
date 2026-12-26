@@ -34,6 +34,8 @@ try {
     page.on("request",r=>{
       if (/\/(Adam\/(Snow\/|Holiday\.js)|Apps\/Terry\/Confetti\.js)/.test(r.url())) downloads.push(r.url());
     });
+    // Fanboy Annoyances matches this path case-insensitively in Brave.
+    await page.route(/\/snow\/snow\.js/i,route=>route.abort("blockedbyclient"));
     if (day===28) await page.route("**/Flakes.png",route=>route.abort());
     await page.route("**/hemu/*.gz",route=>route.abort());
     let release;
