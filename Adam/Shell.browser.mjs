@@ -20,16 +20,16 @@ try {
       page=await browser.newPage({timezoneId:"America/Los_Angeles",hasTouch:true,
         reducedMotion:startsOnHoliday ? "reduce" : "no-preference"}),effect=page.locator(selector);
     const downloads=[],balloons=page.locator("#birthdayBalloons");
-    async function checkOverlay() {
-      await page.waitForFunction(()=>{
-        const c=document.getElementById("birthdayBalloons"),rect=c?.getBoundingClientRect();
+    async function checkOverlay(id="birthdayBalloons") {
+      await page.waitForFunction(id=>{
+        const c=document.getElementById(id),rect=c?.getBoundingClientRect();
         return rect?.x===0 && rect.y===0 && rect.width===innerWidth && rect.height===innerHeight;
-      });
-      assert(await balloons.evaluate(c=>{
+      },id);
+      assert(await page.locator("#"+id).evaluate(c=>{
         const style=getComputedStyle(c);
         return style.pointerEvents==="none" && Number(style.zIndex)>1000 &&
           !document.elementsFromPoint(innerWidth/2,innerHeight/2).includes(c);
-      }),"balloons cover the viewport without taking input");
+      }),id+" covers the viewport without taking input");
     }
     page.on("request",r=>{
       if (/\/(Adam\/(Snow\/|Holiday\.js)|Apps\/Terry\/Confetti\.js)/.test(r.url())) downloads.push(r.url());
@@ -128,7 +128,14 @@ try {
         assert.equal(rising,40,"the rising balloon is 40 pixels wide");
       }
       if (day===21) {
+        await page.setViewportSize({width:1440,height:900});
+        await checkOverlay("christmasSnow");
+        assert(await page.locator("footer p").evaluate(p=>p.getBoundingClientRect().bottom<=innerHeight-16),
+          "the snowbank fits below the footer text");
         const snow=await effect.elementHandle();
+        await page.clock.fastForward(181000);
+        if (await page.evaluate(()=>!!document.createElement("canvas").getContext("webgl2")))
+          await checkOverlay("christmasFrost");
         for (let date=23;date<=28;date++) {
           await page.clock.fastForward(86400000);
           await checkHat(date);
@@ -141,7 +148,8 @@ try {
       await page.evaluate(()=>document.body.classList.remove("fakefs"));
       await effect.waitFor();
       await page.setViewportSize({width:390,height:844});
-      await page.waitForFunction(selector=>{
+      if (!birthday) await checkOverlay("christmasSnow");
+      else await page.waitForFunction(selector=>{
         const r=document.querySelector(selector).getBoundingClientRect();
         return r.width===innerWidth && r.bottom===Math.floor(document.getElementById("tpad").getBoundingClientRect().top);
       },selector);
@@ -154,7 +162,8 @@ try {
         }),"the confetti leaves the greeting clear");
       }
       await page.setViewportSize({width:844,height:390});
-      await page.waitForFunction(selector=>{
+      if (!birthday) await checkOverlay("christmasSnow");
+      else await page.waitForFunction(selector=>{
         const r=document.querySelector(selector).getBoundingClientRect();
         return r.left>=document.getElementById("tpad").getBoundingClientRect().right &&
           r.right<=document.querySelector("#touchui .tlr").getBoundingClientRect().left;

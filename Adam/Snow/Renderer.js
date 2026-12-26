@@ -3,14 +3,14 @@ import {animate} from "../Holiday.js";
 import {SnowField,cap,noise,pitch} from "./Physics.js";
 import {createFrost} from "./Frost.js";
 
-function windows(left,top) {
+function windows() {
   const visible=[];
   for (const id of document.querySelectorAll("#frame,.win,.win-pass")) {
     if (id.closest(".win-pass-owned")) continue;
     const {x,y,width,height}=id.getBoundingClientRect();
     if (!width || !height || getComputedStyle(id).visibility==="hidden") continue;
     const z=parseInt(getComputedStyle(id.closest(".overlay") || id).zIndex) || 0;
-    visible.push({id,x:x-left,y:y-top,width,height,z});
+    visible.push({id,x,y,width,height,z});
   }
   return visible.reverse().sort((a,b)=>b.z-a.z);
 }
@@ -71,7 +71,7 @@ export function start(signal) {
   sheet.src=new URL("./Flakes.png",import.meta.url);
 
   const field=new SnowField();
-  let pointer,top=0,left=0,active=performance.now(),frost,amount=0,painted=0;
+  let pointer,active=performance.now(),frost,amount=0,painted=0;
   const listen={passive:true,capture:true,signal};
   function activity() { active=performance.now(); }
   function leave() { pointer=null; }
@@ -79,7 +79,7 @@ export function start(signal) {
     activity();
     const dt=pointer ? Math.max(.016,(active-pointer.at)/1000) : 0,
       velocity=(d,v)=>.5*v+.5*Math.max(-2000,Math.min(2000,d/dt)),
-      x=e.clientX-left,y=e.clientY-top;
+      x=e.clientX,y=e.clientY;
     pointer={x,y,at:active,vx:dt ? velocity(x-pointer.x,pointer.vx) : 0,
       vy:dt ? velocity(y-pointer.y,pointer.vy) : 0};
   }
@@ -104,11 +104,9 @@ export function start(signal) {
   }
   function draw(ctx,view) {
     const {now,dt,w,h}=view;
-    top=view.top;
-    left=view.left;
     if (now-active>180000 && [...document.querySelectorAll("video")].some(v=>!v.paused)) activity();
     const idle=now-active>180000,steps=Math.min(3,Math.ceil(dt*30-.05));
-    const rects=windows(left,top);
+    const rects=windows();
     for (let i=0;i<steps;i++) field.step(dt/steps,w,h,rects,pointer);
     if (pointer) {
       pointer.vx*=Math.exp(-3*dt);
@@ -121,7 +119,7 @@ export function start(signal) {
     frostStep(ctx.canvas,idle,dt,w,h);
     return idle ? 20 : 30;
   }
-  animate("christmasSnow",signal,draw,{onResume:activity,onPause(){
+  animate("christmasSnow",signal,draw,{viewport:true,onResume:activity,onPause(){
     if (frost) frost.canvas.hidden=true;
     leave();
   }});

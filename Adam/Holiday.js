@@ -1,6 +1,5 @@
-// Background effects stay inside the desktop. A foreground effect spans
-// the viewport, including the phone controls and the fullscreen guest.
-export function animate(id,signal,paint,{onPause,onResume,foreground=false}={}) {
+// Viewport effects span the page. Only foreground effects continue in fullscreen.
+export function animate(id,signal,paint,{onPause,onResume,foreground=false,viewport=foreground}={}) {
   if (signal.aborted) return;
   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),
     bar=document.getElementById("topbar"),footer=document.querySelector("footer"),
@@ -21,12 +20,12 @@ export function animate(id,signal,paint,{onPause,onResume,foreground=false}={}) 
   function draw(now) {
     tick=requestAnimationFrame(draw);
     if (now<next-1) return;
-    const dt=Math.min(.1,Math.max(.001,(now-last)/1000)),foot=foreground ? null : footer.getBoundingClientRect(),
-      top=foreground ? 0 : Math.max(0,Math.round(bar.getBoundingClientRect().bottom)),
+    const dt=Math.min(.1,Math.max(.001,(now-last)/1000)),foot=viewport ? null : footer.getBoundingClientRect(),
+      top=viewport ? 0 : Math.max(0,Math.round(bar.getBoundingClientRect().bottom)),
       phone=document.documentElement.classList.contains("phone");
     last=now;
     let left=0,right=innerWidth,bottom=foot?.height ? foot.top : innerHeight;
-    if (phone && !foreground) {
+    if (phone && !viewport) {
       const deck=pad.getBoundingClientRect();
       if (innerWidth>innerHeight) {
         left=Math.ceil(deck.right);
